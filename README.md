@@ -15,9 +15,9 @@ A responsive marketing and authentication landing page for freelancers, agencies
 ## Deploy to Netlify
 
 1. Connect this repository to Netlify and publish the repository root.
-2. The Netlify function `netlify/functions/public-config.js` supplies the public Supabase project URL and publishable key using safe defaults; optional `SUPABASE_URL` and `SUPABASE_ANON_KEY` Netlify variables can override them. These are client-side credentials, not secret keys.
-3. In Supabase Auth URL Configuration, set the Site URL to your production Netlify domain and allow the production domain for email confirmation and password-reset redirects.
-4. Deploy the site. Check `/api/public-config` returns JSON containing `supabaseUrl` and `supabaseAnonKey` (the key is public by design).
+2. The landing page initializes Supabase Auth directly with the project's public publishable key; sign-in no longer depends on a Netlify function or environment-variable endpoint.
+3. In Supabase Auth URL Configuration, set the Site URL to your production Netlify domain and allow the production domain for email confirmation and password-reset redirects. Signup explicitly returns confirmation links to the current site origin.
+4. Deploy the site. The `/api/public-config` function remains unused by the browser auth flow.
 
 The Supabase publishable/anon key is intended for browser use; it does not grant admin access by itself. Never put a Supabase secret/service-role key, Razorpay secret, or other private credentials in frontend code or this repository.
 
