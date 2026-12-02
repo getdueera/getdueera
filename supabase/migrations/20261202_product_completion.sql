@@ -120,7 +120,7 @@ grant execute on function public.generate_due_recurring_invoices() to service_ro
 
 -- Supabase supports pg_cron on hosted projects. The job runs once daily and
 -- catches up missed dates without duplicating an invoice number.
-create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_cron;
 do $gde$
 begin
   if not exists(select 1 from cron.job where jobname='getdueera-recurring-invoices') then
@@ -161,4 +161,4 @@ drop policy if exists "reminder log owner read" on public.reminder_delivery_log;
 create policy "reminder log owner read" on public.reminder_delivery_log for select to authenticated using ((select auth.uid())=user_id);
 grant select on public.reminder_delivery_log to authenticated;
 
-create extension if not exists pg_net with schema extensions;
+create extension if not exists pg_net;
