@@ -1,16 +1,21 @@
-## Hi there 👋
+# GetDueEra
 
-<!--
-**getdueera/getdueera** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+**GetDueEra is a receivables and payment follow-up tool built by XKULTEK.**
 
-Here are some ideas to get you started:
+It is designed for freelancers, agencies, consultants, and small businesses that want to track invoices, monitor overdue balances, record payment promises, and keep collections organized.
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+## Preview
+
+Open [`index.html`](./index.html) to explore the orange-accented dashboard preview. It includes interactive metric cards with hover lift and zoomed pop-ups, an invoice follow-up sample, a collection assistant panel, and About Us / Terms / Privacy Policy dialogs.
+
+## Run locally
+
+Download or clone this repository and open `index.html` in a modern browser.
+
+## Development status
+
+This is a frontend prototype using sample/demo data. Authentication, persistent database storage, real payment processing, email/WhatsApp delivery, and production-grade legal documents are not implemented. Do not use it with live customer or payment information.
+
+## Brand
+
+GetDueEra is built by [XKULTEK](https://xkultek.netlify.app/).
