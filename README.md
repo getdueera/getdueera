@@ -12,6 +12,8 @@ A responsive marketing site and receivables workspace for freelancers, agencies,
 - About, Contact, Terms, Privacy, and Refund/Cancellation pages
 - Client and invoice workspace (see `dashboard.html`)
 - Payment history and atomic payment recording
+- CSV export for invoices and payment records
+- Reminder drafts that open in the user's email app (not automatic email sending)
 - User-owned Supabase tables with row-level security and database-enforced Free limits
 - Setup SQL and launch checklist in `supabase/schema.sql` and `supabase/SETUP.md`
 - Razorpay payment checkout is not currently enabled
