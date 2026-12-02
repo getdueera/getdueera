@@ -76,6 +76,12 @@ Deno.serve(async (req: Request) => {
     return reply(502, { error: "The email provider could not send the reminder. Check the verified sender and Resend configuration." });
   }
 
+  const reminderDate = new Date().toISOString().slice(0, 10);
+  const { error: deliveryLogError } = await admin.from("reminder_delivery_log").upsert({
+    user_id: userData.user.id, invoice_id: invoice.id, reminder_date: reminderDate, status: "sent",
+    provider_message_id: emailResult?.id || null, sent_at: new Date().toISOString(), error_message: null,
+  }, { onConflict: "invoice_id,reminder_date" });
+  if (deliveryLogError) console.error("Reminder sent but delivery log failed", deliveryLogError.message);
   const { error: logError } = await admin.from("activity_events").insert({
     user_id: userData.user.id,
     invoice_id: invoice.id,
