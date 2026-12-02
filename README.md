@@ -9,8 +9,8 @@ A responsive marketing site for freelancers, agencies, consultants, and small bu
 - Orange-accented landing page with responsive layout and card effects
 - Supabase email/password signup and login
 - Free package information and paid plan cards marked as coming soon
-- About, Terms, and Privacy pages
-- Razorpay and payment checkout are intentionally not included in this release
+- About, Contact, Terms, Privacy, and Refund/Cancellation pages
+- Razorpay payment checkout is not currently enabled
 
 ## Deploy to Netlify
 
@@ -21,9 +21,11 @@ A responsive marketing site for freelancers, agencies, consultants, and small bu
 
 The Supabase anon key is intended for browser use with Supabase Row Level Security. Never put a Supabase service-role key, Razorpay secret, or other private credentials in frontend code or this repository.
 
-## Payments
+## Payment review
 
-Paid checkout and Razorpay integration are not enabled. Paid plan buttons show a coming-soon message. Payment integration will be added later.
+The public site describes GetDueEra, its Free and proposed paid plans, and its support contact. About, Contact, Terms, Privacy, and Refund/Cancellation pages are linked in the footer. Paid checkout is not currently enabled; the paid plan cards are previews and must not be treated as active offers.
+
+Before submitting the website for payment-provider verification, the operator must confirm that `support@getdueera.com` is active and publish accurate legal/business details requested for the merchant profile, including the registered business name, address and phone/contact details. Do not publish invented details. Razorpay account activation and live-mode approval are separate from publishing these pages.
 
 ## Legal
 
