@@ -233,6 +233,8 @@ grant select, insert on public.invoices to authenticated;
 grant update(invoice_number,description,amount,currency,issue_date,due_date,client_id,notes,payment_reference) on public.invoices to authenticated;
 grant select on public.invoice_payments to authenticated;
 grant select on public.profiles to authenticated;
+-- Remove any inherited table-wide UPDATE grant so users cannot self-upgrade plans.
+revoke update on public.profiles from authenticated;
 grant update(display_name) on public.profiles to authenticated;
 revoke all on function public.record_invoice_payment(uuid,numeric,text,text,timestamptz,text) from public, anon;
 grant execute on function public.record_invoice_payment(uuid,numeric,text,text,timestamptz,text) to authenticated;
