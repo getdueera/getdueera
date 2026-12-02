@@ -13,14 +13,14 @@ create table if not exists public.profiles (
 
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = ''
-as $$
+as $gde$
 begin
   insert into public.profiles (id, display_name)
   values (new.id, coalesce(new.raw_user_meta_data->>'name', split_part(new.email,'@',1)))
   on conflict (id) do nothing;
   return new;
 end;
-$$;
+$gde$;
 
 drop trigger if exists on_auth_user_created_getdueera on auth.users;
 create trigger on_auth_user_created_getdueera
@@ -105,7 +105,7 @@ create policy "payments owner all" on public.invoice_payments for all to authent
 create or replace function public.getdueera_plan_limits(p_user uuid)
 returns table(plan_name text, client_limit integer, invoice_limit integer)
 language sql stable security invoker set search_path = ''
-as $$
+as $gde$
   select case when p.plan_expires_at is not null and p.plan_expires_at <= now() then 'free' else p.plan end,
          case when p.plan = 'business' and (p.plan_expires_at is null or p.plan_expires_at > now()) then 500
               when p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now()) then 100
@@ -114,11 +114,11 @@ as $$
               when p.plan = 'pro' and (p.plan_expires_at is null or p.plan_expires_at > now()) then 250
               when p.plan = 'starter' and (p.plan_expires_at is null or p.plan_expires_at > now()) then 50 else 5 end
   from public.profiles p where p.id = p_user;
-$$;
+$gde$;
 
 create or replace function public.enforce_getdueera_client_limit()
 returns trigger language plpgsql security invoker set search_path = ''
-as $$
+as $gde$
 declare lim integer;
 begin
   if tg_op = 'INSERT' then
@@ -131,7 +131,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$$;
+$gde$;
 
 drop trigger if exists clients_plan_limit on public.clients;
 create trigger clients_plan_limit before insert or update on public.clients
@@ -139,7 +139,7 @@ for each row execute function public.enforce_getdueera_client_limit();
 
 create or replace function public.enforce_getdueera_invoice_limit()
 returns trigger language plpgsql security invoker set search_path = ''
-as $$
+as $gde$
 declare lim integer;
 begin
   if tg_op = 'INSERT' and new.status not in ('paid','cancelled') then
@@ -157,7 +157,7 @@ begin
   new.updated_at = now();
   return new;
 end;
-$$;
+$gde$;
 
 drop trigger if exists invoices_plan_limit on public.invoices;
 create trigger invoices_plan_limit before insert or update on public.invoices
@@ -166,7 +166,7 @@ for each row execute function public.enforce_getdueera_invoice_limit();
 -- Do not allow clients to manufacture payment status or payment history directly.
 create or replace function public.guard_getdueera_invoice_payment_fields()
 returns trigger language plpgsql security invoker set search_path = ''
-as $
+as $gde$
 begin
   if tg_op = 'INSERT' then
     if new.amount_paid <> 0 or new.status <> 'open' then
@@ -183,7 +183,7 @@ begin
   end if;
   return new;
 end;
-$;
+$gde$;
 
 drop trigger if exists invoices_payment_guard on public.invoices;
 create trigger invoices_payment_guard before insert or update on public.invoices
@@ -200,7 +200,7 @@ create or replace function public.record_invoice_payment(
 )
 returns public.invoices
 language plpgsql security definer set search_path = ''
-as $
+as $gde$
 declare inv public.invoices;
 begin
   if auth.uid() is null then raise exception 'You must be signed in.'; end if;
@@ -226,7 +226,7 @@ begin
   returning * into inv;
   return inv;
 end;
-$$;
+$gde$;
 
 grant select, insert, update, delete on public.clients to authenticated;
 grant select, insert on public.invoices to authenticated;
