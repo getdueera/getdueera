@@ -11,7 +11,7 @@
 @media(max-width:1050px){.layout{grid-template-columns:180px minmax(0,1fr);gap:18px}.metrics{grid-template-columns:repeat(2,1fr)}.contentgrid{grid-template-columns:1fr}.clientgrid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:700px){.layout{display:block;padding:20px 15px 45px}.sidebar{position:static;display:flex;overflow:auto;margin-bottom:20px;gap:3px}.sideitem{white-space:nowrap;padding:10px}.sidebottom{display:none}.top{padding:0 15px;height:64px}.topright .email{display:none}.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:24px}.metrics{gap:9px}.metric{padding:14px}.metric strong{font-size:22px}.clientgrid{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.viewtitle h1{font-size:23px}.toolbar input{min-width:100%}.modal{padding:18px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
-</style>
+.insightgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:16px;margin:16px 0}.chartbars{display:flex;align-items:flex-end;gap:10px;height:150px;padding:14px 4px 0;border-bottom:1px solid var(--line)}.chartbar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:7px}.chartbar .bar{width:min(32px,75%);min-height:3px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#ff9a45,var(--orange));transition:height .25s}.chartbar small{font-size:10px;color:var(--muted)}.chartbar span{font-size:10px;color:var(--muted);white-space:nowrap}.agingrow{display:grid;grid-template-columns:55px 1fr 90px;gap:10px;align-items:center;margin:15px 0;font-size:11px}.agingtrack{height:9px;background:#f0f2f5;border-radius:99px;overflow:hidden}.agingfill{height:100%;border-radius:99px;background:var(--orange)}.agingrow b{text-align:right;font-size:11px}.briefgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.briefitem{background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:13px}.briefitem small{display:block;color:var(--muted);font-size:11px}.briefitem strong{display:block;font:700 17px Manrope;margin:5px 0}.briefitem p{margin:0;font-size:11px;color:var(--muted)}.insightnote{font-size:11px;color:var(--muted);margin:12px 0 0}@media(max-width:1050px){.insightgrid{grid-template-columns:1fr}.briefgrid{grid-template-columns:1fr}}@media(max-width:700px){.agingrow{grid-template-columns:45px 1fr 75px;gap:7px}.chartbars{gap:5px}}</style>
 </head>
 <body>
 <header class="top"><a class="brand" href="/index.html">GetDue<b>Era</b></a><div class="topright"><span class="email muted" id="userEmail">Loading account…</span><span class="avatar" id="avatar">G</span><button class="btn outline" id="signout">Log out</button></div></header>
@@ -33,6 +33,11 @@
 <div class="metric"><small>Collected</small><strong id="mCollected" class="green">₹0</strong><em>Payments recorded</em></div>
 <div class="metric"><small>Due this week</small><strong id="mWeek">₹0</strong><em>Next 7 days</em></div>
 </div>
+<div class="insightgrid">
+<section class="panel"><div class="panelhead"><h2>Collection trend</h2><span class="muted" style="font-size:11px">Last 6 months</span></div><div id="cashTrend"></div></section>
+<section class="panel"><div class="panelhead"><h2>Receivables aging</h2><span class="muted" style="font-size:11px">Outstanding balance</span></div><div id="agingBreakdown"></div></section>
+</div>
+<section class="panel" style="margin-bottom:16px"><div class="panelhead"><h2>Collection insights</h2><span class="muted" style="font-size:11px">Based on your records</span></div><div id="smartBrief"></div></section>
 <div class="contentgrid">
 <section class="panel"><div class="panelhead"><h2>Invoices needing attention</h2><button class="btn outline" data-goto="invoices">View all</button></div><div id="attention"><div class="loading">Loading your workspace…</div></div></section>
 <section class="panel"><div class="panelhead"><h2>Collection priorities</h2><span class="muted" style="font-size:11px">Oldest due first</span></div><div id="priorities"></div></section>
@@ -93,6 +98,35 @@ async function loadData(){
   state.clients=cl.data||[];state.invoices=iv.data||[];state.payments=pa.data||[];
   render();
 }
+function renderInsights(opens,late){
+  const months=[],now=new Date();
+  for(let offset=5;offset>=0;offset--){
+    const d=new Date(now.getFullYear(),now.getMonth()-offset,1);
+    months.push({key:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),label:d.toLocaleDateString('en-IN',{month:'short'}),value:0});
+  }
+  state.payments.forEach(p=>{
+    const raw=p.paid_at||p.created_at;if(!raw)return;
+    const d=new Date(raw);if(Number.isNaN(d.getTime()))return;
+    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const bucket=months.find(m=>m.key===key);if(bucket)bucket.value+=Number(p.amount||0);
+  });
+  const max=Math.max(1,...months.map(m=>m.value));
+  $('cashTrend').innerHTML='<div class="chartbars" role="img" aria-label="Payments collected in the last six months">'+months.map(m=>'<div class="chartbar" title="'+money(m.value)+'"><span>'+money(m.value).replace(/[^0-9.]/g,'')+'</span><div class="bar" style="height:'+Math.max(3,m.value/max*72)+'%"></div><small>'+m.label+'</small></div>').join('')+'</div><p class="insightnote">Recorded payments by month. Amounts are not currency-converted.</p>';
+  const aging=[{label:'Not due',value:0},{label:'1–7d',value:0},{label:'8–30d',value:0},{label:'31–60d',value:0},{label:'60+d',value:0}];
+  opens.forEach(i=>{
+    const days=Math.floor((new Date(today()+'T00:00:00').getTime()-new Date(i.due_date+'T00:00:00').getTime())/86400000);
+    const idx=days<=0?0:days<=7?1:days<=30?2:days<=60?3:4;
+    aging[idx].value+=due(i);
+  });
+  const agingMax=Math.max(1,...aging.map(a=>a.value));
+  $('agingBreakdown').innerHTML=aging.map(a=>'<div class="agingrow"><span>'+a.label+'</span><div class="agingtrack"><div class="agingfill" style="width:'+a.value/agingMax*100+'%"></div></div><b>'+money(a.value)+'</b></div>').join('')+'<p class="insightnote">Age is calculated from each invoice due date.</p>';
+  const overdue=late.reduce((s,i)=>s+due(i),0),clientTotals={};
+  opens.forEach(i=>{clientTotals[i.client_id]=(clientTotals[i.client_id]||0)+due(i)});
+  const top=Object.entries(clientTotals).sort((a,b)=>b[1]-a[1])[0];
+  const topName=top?(client(top[0])?.name||'Client'):'No clients yet',topAmount=top?top[1]:0;
+  const next=sortedInvoices(opens.filter(i=>i.due_date>=today())).slice(0,1)[0];
+  $('smartBrief').innerHTML='<div class="briefgrid"><div class="briefitem"><small>Overdue exposure</small><strong>'+money(overdue)+'</strong><p>'+late.length+' invoice'+(late.length===1?'':'s')+' need follow-up</p></div><div class="briefitem"><small>Largest open client balance</small><strong>'+money(topAmount)+'</strong><p>'+esc(topName)+'</p></div><div class="briefitem"><small>Recommended next action</small><strong>'+(late.length?'Follow up now':'Stay ahead')+'</strong><p>'+(late.length?'Start with the oldest overdue invoice.':next?'Next due: '+esc(next.invoice_number)+' on '+datefmt(next.due_date):'Add an invoice to get started.')+'</p></div></div>';
+}
 function render(){
   const name=state.profile.display_name||state.user.email.split('@')[0];$('welcome').textContent='Welcome back, '+name;$('userEmail').textContent=state.user.email;$('avatar').textContent=name.slice(0,1).toUpperCase();
   const plan=state.profile.plan||'free';$('planLabel').textContent=plan[0].toUpperCase()+plan.slice(1)+' plan';$('profilePlan').textContent=$('planLabel').textContent;
@@ -102,6 +136,7 @@ function render(){
   $('mOutstanding').textContent=money(opens.reduce((s,i)=>s+due(i),0));$('mOpen').textContent=opens.length+' open invoices';
   $('mOverdue').textContent=money(late.reduce((s,i)=>s+due(i),0));$('mLate').textContent=late.length+' overdue invoices';
   $('mCollected').textContent=money(state.payments.reduce((s,p)=>s+Number(p.amount),0));$('mWeek').textContent=money(week.reduce((s,i)=>s+due(i),0));
+  renderInsights(opens,late);
   const attention=sortedInvoices(opens).filter(i=>i.due_date<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)).slice(0,6);
   $('attention').innerHTML=table(attention,'No invoices need attention');
   const priority=sortedInvoices(late).slice(0,5);$('priorities').innerHTML=priority.length?priority.map(i=>'<div class="priority"><span class="prioritydot"></span><div style="flex:1"><b>'+esc(i.invoice_number)+' · '+esc(client(i.client_id)?.name||'Client')+'</b><small>'+Math.max(0,Math.floor((Date.now()-new Date(i.due_date+'T00:00:00').getTime())/86400000))+' days overdue · '+money(due(i),i.currency)+'</small><button class="btn outline" data-action="remind" data-id="'+i.id+'">Prepare reminder</button></div></div>').join(''):'<div class="empty"><strong>You’re all caught up</strong>No overdue invoices right now.</div>';
