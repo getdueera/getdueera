@@ -234,7 +234,7 @@ grant update(invoice_number,description,amount,currency,issue_date,due_date,clie
 grant select on public.invoice_payments to authenticated;
 grant select on public.profiles to authenticated;
 -- Remove any inherited table-wide UPDATE grant so users cannot self-upgrade plans.
-revoke update on public.profiles from authenticated;
+revoke update on public.profiles from public, anon, authenticated;
 grant update(display_name) on public.profiles to authenticated;
 revoke all on function public.record_invoice_payment(uuid,numeric,text,text,timestamptz,text) from public, anon;
 grant execute on function public.record_invoice_payment(uuid,numeric,text,text,timestamptz,text) to authenticated;
