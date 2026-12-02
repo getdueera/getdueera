@@ -117,7 +117,7 @@ $('authForm').addEventListener('submit', async event => {
     }
     updateSession(result.data.session);
     $('authOverlay').classList.remove('show');
-    showMessage('You’re signed in', 'Your account authentication is connected. The invoice workspace and account features are still being built.');
+    location.href = '/dashboard.html';
   } catch (error) {
     setNotice(friendlyError(error));
   } finally {
