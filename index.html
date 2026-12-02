@@ -28,8 +28,9 @@
 </div><p class="hint">Active invoices are unpaid or partially paid. Paid, cancelled and archived invoices don't count toward your limit. Paid packages are not available for purchase yet; checkout will be enabled after plan details and payment processing are finalized.</p></div></section>
 <section class="section"><div class="container center"><h2>Questions, answered.</h2><div class="faq"><details><summary>What counts as an active invoice?</summary><p>An invoice that is unpaid or partially paid. Fully paid, cancelled or archived invoices don't use an active invoice slot.</p></details><details><summary>Can I change my plan later?</summary><p>Yes. Paid plan upgrades will be available after paid checkout is launched and the applicable plan is purchased.</p></details><details><summary>Are paid plans available now?</summary><p>Not yet. Paid plan cards show the proposed packages and prices for preview; checkout and paid access are not enabled.</p></details><details><summary>Does Free require a card?</summary><p>No. Create an account and use the Free plan without entering payment details.</p></details></div></div></section>
 </main>
-<footer class="footer"><span>© <span id="year"></span> GetDueEra · A product by <a href="https://xkultek.netlify.app/" target="_blank" rel="noreferrer">XKULTEK</a></span><nav><a href="/about.html">About us</a><a href="/contact.html">Contact</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/refund.html">Refunds &amp; cancellation</a><a href="mailto:support@getdueera.com">Support</a></nav></footer>
-<div class="overlay" id="authOverlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="close" id="close">✕</button><h2 id="authTitle">Create your account</h2><p id="authSub">Start organizing your receivables today.</p><form id="authForm"><div class="field"><label for="authEmail">Email address</label><input id="authEmail" type="email" required autocomplete="email" placeholder="you@company.com"></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div><button class="btn primary formbtn" id="submit" type="submit">Create account</button><button class="switch" type="button" id="forgot" style="display:none">Forgot password?</button><div class="notice" id="notice" aria-live="polite"></div></form><button class="switch" id="switch">Already have an account? Log in</button></section></div>
+<footer class="footer"><span>© <span id="year"></span> GetDueEra · A product by <a href="https://xkultek.netlify.app/" target="_blank" rel="noreferrer">XKULTEK</a></span><nav><a href="/about.html">About us</a><a href="/contact.html">Contact</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/refund.html">Refunds &amp; cancellation</a><a href="mailto:getdueera.xkultek@gmail.com">Support</a></nav></footer>
+<div class="overlay" id="authOverlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="close" id="close">✕</button><h2 id="authTitle">Create your account</h2><p id="authSub">Start organizing your receivables today.</p><form id="authForm"><div class="field"><label for="authEmail">Email address</label><input id="authEmail" type="email" required autocomplete="email" placeholder="you@company.com"></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div><button class="btn primary formbtn" id="submit" type="submit">Create account</button><button class="switch" type="button" id="forgot" style="display:none">Forgot password?</button><div class="notice" id="notice" aria-live="polite"></div>
+<button class="switch" type="button" id="resendVerification" style="display:none">Resend confirmation email</button></form><button class="switch" id="switch">Already have an account? Log in</button></section></div>
 <div class="overlay" id="messageOverlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="msgTitle"><button class="close" id="msgClose">✕</button><h2 id="msgTitle">Notice</h2><p id="msgText"></p><button class="btn primary formbtn" id="msgOk">Okay</button></section></div>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -57,6 +58,7 @@ function openAuth(mode = 'signup') {
   $('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
   $('authPassword').placeholder = recovery ? 'Choose a new password' : 'At least 8 characters';
   $('notice').textContent = '';
+  $('resendVerification').style.display = 'none';
   $('authOverlay').classList.add('show');
   if (mode !== 'recovery') $('authEmail').focus();
   else $('authPassword').focus();
@@ -79,6 +81,18 @@ $('login').onclick = () => openAuth('login');
 $('signup').onclick = $('heroSignup').onclick = () => openAuth('signup');
 $('close').onclick = () => $('authOverlay').classList.remove('show');
 $('switch').onclick = () => openAuth(ui.mode === 'signup' ? 'login' : 'signup');
+$('resendVerification').onclick = async () => {
+  if (!ui.ready) return setNotice('Authentication is initializing. Reload the page and try again.');
+  const email = $('authEmail').value.trim();
+  if (!email) return setNotice('Enter your email address first.');
+  $('resendVerification').disabled = true;
+  setNotice('Requesting a new confirmation email…');
+  try {
+    const { error } = await ui.client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: location.origin } });
+    setNotice(error ? friendlyError(error) : 'If confirmation is still required, Supabase has accepted the resend request. Check spam and verify the project email settings');
+  } catch (error) { setNotice(friendlyError(error)); }
+  finally { $('resendVerification').disabled = false; }
+};
 $('authOverlay').onclick = e => { if (e.target === $('authOverlay')) $('authOverlay').classList.remove('show'); };
 $('msgClose').onclick = $('msgOk').onclick = () => $('messageOverlay').classList.remove('show');
 $('forgot').onclick = async () => {
@@ -105,8 +119,17 @@ $('authForm').addEventListener('submit', async event => {
     else result = await ui.client.auth.signInWithPassword({ email, password });
     if (result.error) { setNotice(friendlyError(result.error)); return; }
     if (ui.mode === 'signup' && !result.data.session) {
-      setNotice('Account request received. Check your email to confirm your address, then log in.');
-      return;
+      const loginAttempt = await ui.client.auth.signInWithPassword({ email, password });
+      if (!loginAttempt.error && loginAttempt.data.session) {
+        result = { data: loginAttempt.data, error: null };
+      } else {
+        const needsConfirmation = String(loginAttempt.error?.message || '').toLowerCase().includes('not confirmed');
+        $('resendVerification').style.display = needsConfirmation ? 'block' : 'none';
+        setNotice(needsConfirmation
+          ? 'Your account was created, but email confirmation is still required. If no email arrived, use “Resend confirmation email” below or ask the project owner to check Auth email settings.'
+          : 'Your account was created. You can now log in with the email and password you just entered');
+        return;
+      }
     }
     if (ui.mode === 'recovery') {
       setNotice('Password updated. You can now log in with your new password.');
