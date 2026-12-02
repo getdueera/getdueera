@@ -25,10 +25,11 @@ Deno.serve(async (req: Request) => {
   const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
   let sent = 0, skipped = 0, failed = 0;
   for (const preference of prefs || []) {
+    const horizon = new Date(todayUtc + Number(preference.days_before_due) * 86400000).toISOString().slice(0, 10);
     const { data: invoices, error: invoiceError } = await admin.from("invoices")
       .select("id,user_id,client_id,invoice_number,amount,amount_paid,currency,due_date,status")
       .eq("user_id", preference.user_id).in("status", ["open", "partial"])
-      .lte("due_date", todayKey);
+      .lte("due_date", horizon);
     if (invoiceError) { failed++; continue; }
     for (const invoice of invoices || []) {
       const dueDate = new Date(invoice.due_date + "T00:00:00Z");
