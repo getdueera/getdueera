@@ -2,7 +2,7 @@
 
 **GetDueEra is a receivables and payment follow-up tool built by XKULTEK.**
 
-A responsive marketing site for freelancers, agencies, consultants, and small businesses to learn about GetDueEra, explore planned packages, and create or log in to an account.
+A responsive marketing and authentication landing page for freelancers, agencies, consultants, and small businesses to learn about GetDueEra, explore planned packages, and create or log in to an account. The invoice-management workspace is not implemented yet.
 
 ## Included
 
@@ -15,11 +15,11 @@ A responsive marketing site for freelancers, agencies, consultants, and small bu
 ## Deploy to Netlify
 
 1. Connect this repository to Netlify and publish the repository root.
-2. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` in Netlify environment variables.
-3. In Supabase Auth settings, set the Site URL to your Netlify domain and add the domain to allowed redirect URLs.
-4. Deploy the site.
+2. The Netlify function `netlify/functions/public-config.js` currently supplies the public Supabase project URL and publishable key. These are client-side credentials, not secret keys.
+3. In Supabase Auth URL Configuration, set the Site URL to your production Netlify domain and allow the production domain for email confirmation and password-reset redirects.
+4. Deploy the site. Check `/api/public-config` returns JSON containing `supabaseUrl` and `supabaseAnonKey` (the key is public by design).
 
-The Supabase anon key is intended for browser use with Supabase Row Level Security. Never put a Supabase service-role key, Razorpay secret, or other private credentials in frontend code or this repository.
+The Supabase publishable/anon key is intended for browser use; it does not grant admin access by itself. Never put a Supabase secret/service-role key, Razorpay secret, or other private credentials in frontend code or this repository.
 
 ## Payment review
 
