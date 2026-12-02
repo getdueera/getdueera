@@ -29,21 +29,139 @@
 <section class="section"><div class="container center"><h2>Questions, answered.</h2><div class="faq"><details><summary>What counts as an active invoice?</summary><p>An invoice that is unpaid or partially paid. Fully paid, cancelled or archived invoices don't use an active invoice slot.</p></details><details><summary>Can I change my plan later?</summary><p>Yes. Paid plan upgrades will be available after paid checkout is launched and the applicable plan is purchased.</p></details><details><summary>Are paid plans available now?</summary><p>Not yet. Paid plan cards show the proposed packages and prices for preview; checkout and paid access are not enabled.</p></details><details><summary>Does Free require a card?</summary><p>No. Create an account and use the Free plan without entering payment details.</p></details></div></div></section>
 </main>
 <footer class="footer"><span>© <span id="year"></span> GetDueEra · A product by <a href="https://xkultek.netlify.app/" target="_blank" rel="noreferrer">XKULTEK</a></span><nav><a href="/about.html">About us</a><a href="/contact.html">Contact</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><a href="/refund.html">Refunds &amp; cancellation</a><a href="mailto:support@getdueera.com">Support</a></nav></footer>
-<div class="overlay" id="authOverlay"><section class="modal"><button class="close" id="close">✕</button><h2 id="authTitle">Create your account</h2><p id="authSub">Start organizing your receivables today.</p><form id="authForm"><div class="field"><label for="authEmail">Email address</label><input id="authEmail" type="email" required autocomplete="email" placeholder="you@company.com"></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div><button class="btn primary formbtn" id="submit" type="submit">Create account</button><button class="switch" type="button" id="forgot" style="display:none">Forgot password?</button><div class="notice" id="notice" aria-live="polite"></div></form><button class="switch" id="switch">Already have an account? Log in</button></section></div>
-<div class="overlay" id="messageOverlay"><section class="modal"><button class="close" id="msgClose">✕</button><h2 id="msgTitle">Notice</h2><p id="msgText"></p><button class="btn primary formbtn" id="msgOk">Okay</button></section></div>
+<div class="overlay" id="authOverlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="close" id="close">✕</button><h2 id="authTitle">Create your account</h2><p id="authSub">Start organizing your receivables today.</p><form id="authForm"><div class="field"><label for="authEmail">Email address</label><input id="authEmail" type="email" required autocomplete="email" placeholder="you@company.com"></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div><button class="btn primary formbtn" id="submit" type="submit">Create account</button><button class="switch" type="button" id="forgot" style="display:none">Forgot password?</button><div class="notice" id="notice" aria-live="polite"></div></form><button class="switch" id="switch">Already have an account? Log in</button></section></div>
+<div class="overlay" id="messageOverlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="msgTitle"><button class="close" id="msgClose">✕</button><h2 id="msgTitle">Notice</h2><p id="msgText"></p><button class="btn primary formbtn" id="msgOk">Okay</button></section></div>
 <script type="module">
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-const configResponse=await fetch('/api/public-config');const config=configResponse.ok?await configResponse.json():{};
-const ready=Boolean(config.supabaseUrl&&config.supabaseAnonKey);const supabase=ready?createClient(config.supabaseUrl,config.supabaseAnonKey):null;
-const $=id=>document.getElementById(id);let mode='signup',session=null;$('year').textContent=new Date().getFullYear();
-function message(title,text){$('msgTitle').textContent=title;$('msgText').textContent=text;$('messageOverlay').classList.add('show')}
-function openAuth(next='signup'){mode=next;$('authTitle').textContent=mode==='signup'?'Create your account':'Welcome back';$('authSub').textContent=mode==='signup'?'Start organizing your receivables today.':'Log in to your GetDueEra account.';$('submit').textContent=mode==='signup'?'Create account':'Log in';$('switch').textContent=mode==='signup'?'Already have an account? Log in':"Don't have an account? Create one";$('notice').textContent='';$('forgot').style.display=mode==='login'?'block':'none';$('authPassword').autocomplete=mode==='signup'?'new-password':'current-password';$('authOverlay').classList.add('show')}
-function updateSession(s){session=s;$('account').classList.toggle('show',!!s);if(s)$('email').textContent=s.user.email||'Account'}
-$('login').onclick=()=>openAuth('login');$('signup').onclick=$('heroSignup').onclick=()=>openAuth('signup');$('close').onclick=()=>$('authOverlay').classList.remove('show');$('switch').onclick=()=>openAuth(mode==='signup'?'login':'signup');$('forgot').onclick=async()=>{if(!ready){$('notice').textContent='Account sign-in is not connected yet. Please try again later.';return}const email=$('authEmail').value.trim();if(!email){$('notice').textContent='Enter your email address above first.';return}$('notice').textContent='Sending reset link…';const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});$('notice').textContent=error?error.message:'Password reset link sent. Check your email.'};$('authOverlay').onclick=e=>{if(e.target===$('authOverlay'))$('authOverlay').classList.remove('show')};$('msgClose').onclick=$('msgOk').onclick=()=>$('messageOverlay').classList.remove('show');
-$('authForm').addEventListener('submit',async e=>{e.preventDefault();if(!ready){$('notice').textContent='Account sign-in is not connected yet. Please try again later.';return}$('submit').disabled=true;$('notice').textContent='Please wait…';const email=$('authEmail').value.trim(),password=$('authPassword').value;const result=mode==='signup'?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});$('submit').disabled=false;if(result.error){$('notice').textContent=result.error.message;return}if(mode==='signup'&&!result.data.session){$('notice').textContent='Account created. Check your email to confirm, then log in.';return}updateSession(result.data.session);$('authOverlay').classList.remove('show');message('Welcome to GetDueEra','Your account is ready. The Free plan is available now; paid packages will be enabled later.')});
-document.querySelectorAll('.choose').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.plan==='free')openAuth('signup');else message('Paid plans coming soon','The '+b.dataset.plan+' package is planned, but paid checkout is not enabled yet. You can create a Free account today.')}));
-$('logout').onclick=async()=>{await supabase.auth.signOut();updateSession(null)};
-if(ready){supabase.auth.getSession().then(({data})=>updateSession(data.session));supabase.auth.onAuthStateChange((_event,s)=>updateSession(s))}else{$('login').title=$('signup').title='Supabase setup required'}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('authOverlay').classList.remove('show');$('messageOverlay').classList.remove('show')}});
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const $ = id => document.getElementById(id);
+const ui = { mode: 'signup', client: null, ready: false, busy: false };
+$('year').textContent = new Date().getFullYear();
+
+function showMessage(title, text) {
+  $('msgTitle').textContent = title;
+  $('msgText').textContent = text;
+  $('messageOverlay').classList.add('show');
+  $('msgOk').focus();
+}
+function openAuth(mode = 'signup') {
+  ui.mode = mode;
+  const recovery = mode === 'recovery';
+  $('authTitle').textContent = mode === 'signup' ? 'Create your account' : recovery ? 'Choose a new password' : 'Welcome back';
+  $('authSub').textContent = mode === 'signup' ? 'Start organizing your receivables today.' : recovery ? 'Set a new password for your GetDueEra account.' : 'Log in to your GetDueEra account.';
+  $('submit').textContent = mode === 'signup' ? 'Create account' : recovery ? 'Update password' : 'Log in';
+  $('switch').style.display = recovery ? 'none' : 'block';
+  $('switch').textContent = mode === 'signup' ? 'Already have an account? Log in' : "Don't have an account? Create one";
+  $('forgot').style.display = mode === 'login' ? 'block' : 'none';
+  $('authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  $('authPassword').placeholder = recovery ? 'Choose a new password' : 'At least 8 characters';
+  $('notice').textContent = '';
+  $('authOverlay').classList.add('show');
+  if (mode !== 'recovery') $('authEmail').focus();
+  else $('authPassword').focus();
+}
+function updateSession(session) {
+  $('account').classList.toggle('show', Boolean(session));
+  if (session) $('email').textContent = session.user?.email || 'Account';
+}
+function setNotice(text) { $('notice').textContent = text; }
+function friendlyError(error) {
+  const message = String(error?.message || '').toLowerCase();
+  if (message.includes('invalid login')) return 'Email or password is incorrect.';
+  if (message.includes('already registered') || message.includes('already been registered')) return 'An account with this email may already exist. Try logging in.';
+  if (message.includes('password')) return 'Please choose a password that meets the password requirements.';
+  if (message.includes('rate limit') || message.includes('too many')) return 'Too many attempts. Please wait a little and try again.';
+  if (message.includes('fetch') || message.includes('network')) return 'Connection problem. Check your internet and try again.';
+  return error?.message || 'Something went wrong. Please try again.';
+}
+$('login').onclick = () => openAuth('login');
+$('signup').onclick = $('heroSignup').onclick = () => openAuth('signup');
+$('close').onclick = () => $('authOverlay').classList.remove('show');
+$('switch').onclick = () => openAuth(ui.mode === 'signup' ? 'login' : 'signup');
+$('authOverlay').onclick = e => { if (e.target === $('authOverlay')) $('authOverlay').classList.remove('show'); };
+$('msgClose').onclick = $('msgOk').onclick = () => $('messageOverlay').classList.remove('show');
+$('forgot').onclick = async () => {
+  if (!ui.ready) return setNotice('Account sign-in is not connected. Please try again later.');
+  const email = $('authEmail').value.trim();
+  if (!email) return setNotice('Enter your email address above first.');
+  setNotice('Sending reset link…');
+  try {
+    const { error } = await ui.client.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+    setNotice(error ? friendlyError(error) : 'If an account exists for this email, a reset link has been sent.');
+  } catch (error) { setNotice(friendlyError(error)); }
+};
+$('authForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (ui.busy) return;
+  if (!ui.ready) return setNotice('Account sign-in is not connected. Please try again later.');
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
+  ui.busy = true; $('submit').disabled = true; setNotice('Please wait…');
+  try {
+    let result;
+    if (ui.mode === 'signup') result = await ui.client.auth.signUp({ email, password });
+    else if (ui.mode === 'recovery') result = await ui.client.auth.updateUser({ password });
+    else result = await ui.client.auth.signInWithPassword({ email, password });
+    if (result.error) { setNotice(friendlyError(result.error)); return; }
+    if (ui.mode === 'signup' && !result.data.session) {
+      setNotice('Account request received. Check your email to confirm your address, then log in.');
+      return;
+    }
+    if (ui.mode === 'recovery') {
+      setNotice('Password updated. You can now log in with your new password.');
+      await ui.client.auth.signOut();
+      openAuth('login');
+      setNotice('Password updated. Log in with your new password.');
+      return;
+    }
+    updateSession(result.data.session);
+    $('authOverlay').classList.remove('show');
+    showMessage('You’re signed in', 'Your account authentication is connected. The invoice workspace and account features are still being built.');
+  } catch (error) {
+    setNotice(friendlyError(error));
+  } finally {
+    ui.busy = false; $('submit').disabled = false;
+  }
+});
+document.querySelectorAll('.choose').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.plan === 'free') openAuth('signup');
+  else showMessage('Paid plans coming soon', 'The ' + button.dataset.plan + ' package is planned, but paid checkout is not enabled. You can create an account today.');
+}));
+$('logout').onclick = async () => {
+  if (!ui.ready) return;
+  try {
+    const { error } = await ui.client.auth.signOut();
+    if (error) showMessage('Could not log out', friendlyError(error));
+    else updateSession(null);
+  } catch (error) { showMessage('Could not log out', friendlyError(error)); }
+};
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    $('authOverlay').classList.remove('show');
+    $('messageOverlay').classList.remove('show');
+  }
+});
+async function initializeAuth() {
+  try {
+    const response = await fetch('/api/public-config', { headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error('Config endpoint unavailable');
+    const config = await response.json();
+    if (!config.supabaseUrl || !config.supabaseAnonKey) throw new Error('Auth configuration missing');
+    ui.client = createClient(config.supabaseUrl, config.supabaseAnonKey, {
+      auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+    });
+    ui.ready = true;
+    const { data, error } = await ui.client.auth.getSession();
+    if (!error) updateSession(data.session);
+    ui.client.auth.onAuthStateChange((event, session) => {
+      updateSession(session);
+      if (event === 'PASSWORD_RECOVERY') openAuth('recovery');
+    });
+  } catch (error) {
+    console.error('GetDueEra auth initialization failed:', error);
+    ui.ready = false;
+    $('login').title = $('signup').title = 'Account sign-in is temporarily unavailable';
+  }
+}
+await initializeAuth();
 </script>
 </body></html>
