@@ -31,6 +31,11 @@ Before sending real email:
    supabase secrets set RESEND_API_KEY=YOUR_RESEND_KEY RESEND_FROM_EMAIL="GetDueEra <reminders@your-verified-domain>" --project-ref akiehcasvyexukxkyqgf
    ```
 4. Test with a client email you control first.
+5. Deploy the scheduled function and enable daily delivery:
+   ```bash
+   supabase functions deploy send-scheduled-reminders --project-ref akiehcasvyexukxkyqgf
+   ```
+   Then review and run `supabase/enable-reminder-cron.sql` once. It stores the project URL and service-role JWT in Supabase Vault and schedules the daily job. Replace the placeholder only in the SQL Editor; never commit the real key. The dashboard's Account → Automatic email reminders toggle is opt-in per user.
 
 The configured sender's replies are directed to the official support address `getdueera.xkultek@gmail.com`. Do not use your Gmail support address as the Resend sender unless the provider verifies it.
 
