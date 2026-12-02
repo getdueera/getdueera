@@ -2,19 +2,32 @@
 
 **GetDueEra is a receivables and payment follow-up tool built by XKULTEK.**
 
-It is designed for freelancers, agencies, consultants, and small businesses that want to track invoices, monitor overdue balances, record payment promises, and keep collections organized.
+A responsive marketing site for freelancers, agencies, consultants, and small businesses to learn about GetDueEra, explore planned packages, and create or log in to an account.
 
-## Preview
+## Included
 
-Open [`index.html`](./index.html) to explore the orange-accented dashboard preview. It includes interactive metric cards with hover lift and zoomed pop-ups, an invoice follow-up sample, a collection assistant panel, and About Us / Terms / Privacy Policy dialogs.
+- Orange-accented landing page with responsive layout and card effects
+- Supabase email/password signup and login
+- Free package information and paid plan cards marked as coming soon
+- About, Terms, and Privacy pages
+- Razorpay and payment checkout are intentionally not included in this release
 
-## Run locally
+## Deploy to Netlify
 
-Download or clone this repository and open `index.html` in a modern browser.
+1. Connect this repository to Netlify and publish the repository root.
+2. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` in Netlify environment variables.
+3. In Supabase Auth settings, set the Site URL to your Netlify domain and add the domain to allowed redirect URLs.
+4. Deploy the site.
 
-## Development status
+The Supabase anon key is intended for browser use with Supabase Row Level Security. Never put a Supabase service-role key, Razorpay secret, or other private credentials in frontend code or this repository.
 
-This is a frontend prototype using sample/demo data. Authentication, persistent database storage, real payment processing, email/WhatsApp delivery, and production-grade legal documents are not implemented. Do not use it with live customer or payment information.
+## Payments
+
+Paid checkout and Razorpay integration are not enabled. Paid plan buttons show a coming-soon message. Payment integration will be added later.
+
+## Legal
+
+Terms and Privacy are draft notices. Complete the operator details and review the documents for the actual service and jurisdiction before collecting real customer data.
 
 ## Brand
 
