@@ -2,7 +2,7 @@
 
 **GetDueEra is a receivables and payment follow-up tool built by XKULTEK.**
 
-A responsive marketing and authentication landing page for freelancers, agencies, consultants, and small businesses to learn about GetDueEra, explore planned packages, and create or log in to an account. The invoice-management workspace is not implemented yet.
+A responsive marketing site and receivables workspace for freelancers, agencies, consultants, and small businesses. The workspace supports client records, invoice balances and due dates, payment logging, collection priorities, and prepared email reminders.
 
 ## Included
 
@@ -10,6 +10,10 @@ A responsive marketing and authentication landing page for freelancers, agencies
 - Supabase email/password signup and login
 - Free package information and paid plan cards marked as coming soon
 - About, Contact, Terms, Privacy, and Refund/Cancellation pages
+- Client and invoice workspace (see `dashboard.html`)
+- Payment history and atomic payment recording
+- User-owned Supabase tables with row-level security and database-enforced Free limits
+- Setup SQL and launch checklist in `supabase/schema.sql` and `supabase/SETUP.md`
 - Razorpay payment checkout is not currently enabled
 
 ## Deploy to Netlify
@@ -21,9 +25,13 @@ A responsive marketing and authentication landing page for freelancers, agencies
 
 The Supabase publishable/anon key is intended for browser use; it does not grant admin access by itself. Never put a Supabase secret/service-role key, Razorpay secret, or other private credentials in frontend code or this repository.
 
+## Workspace setup
+
+Follow [supabase/SETUP.md](supabase/SETUP.md) to install the schema, verify RLS, configure auth redirects, and test the workspace before deployment.
+
 ## Payment review
 
-The public site describes GetDueEra, its Free and proposed paid plans, and its support contact. About, Contact, Terms, Privacy, and Refund/Cancellation pages are linked in the footer. Paid checkout is not currently enabled; the paid plan cards are previews and must not be treated as active offers.
+The public site describes GetDueEra, its Free and proposed paid plans, and its support contact. About, Contact, Terms, Privacy, and Refund/Cancellation pages are linked in the footer. Paid checkout is not currently enabled; the paid plan cards are previews and must not be treated as active offers. Payment entry in the workspace is a record of money received, not a customer-facing checkout.
 
 Before submitting the website for payment-provider verification, the operator must confirm that `support@getdueera.com` is active and publish accurate legal/business details requested for the merchant profile, including the registered business name, address and phone/contact details. Do not publish invented details. Razorpay account activation and live-mode approval are separate from publishing these pages.
 
