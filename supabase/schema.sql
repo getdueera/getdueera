@@ -157,6 +157,32 @@ drop trigger if exists invoices_plan_limit on public.invoices;
 create trigger invoices_plan_limit before insert or update on public.invoices
 for each row execute function public.enforce_getdueera_invoice_limit();
 
+-- Do not allow clients to manufacture payment status or payment history directly.
+create or replace function public.guard_getdueera_invoice_payment_fields()
+returns trigger language plpgsql security invoker set search_path = ''
+as $
+begin
+  if tg_op = 'INSERT' then
+    if new.amount_paid <> 0 or new.status <> 'open' then
+      raise exception 'Use the Record payment action to add payment history.';
+    end if;
+  else
+    if (new.amount_paid is distinct from old.amount_paid or new.status is distinct from old.status)
+       and current_setting('getdueera.payment_write',true) is distinct from 'on' then
+      raise exception 'Use the Record payment action to update payment status.';
+    end if;
+    if new.amount < new.amount_paid then
+      raise exception 'Invoice amount cannot be less than payments already recorded.';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists invoices_payment_guard on public.invoices;
+create trigger invoices_payment_guard before insert or update on public.invoices
+for each row execute function public.guard_getdueera_invoice_payment_fields();
+
 -- Payment entry is atomic and locks the invoice to prevent overpayment races.
 create or replace function public.record_invoice_payment(
   p_invoice_id uuid,
@@ -167,8 +193,8 @@ create or replace function public.record_invoice_payment(
   p_notes text default null
 )
 returns public.invoices
-language plpgsql security invoker set search_path = ''
-as $$
+language plpgsql security definer set search_path = ''
+as $
 declare inv public.invoices;
 begin
   if auth.uid() is null then raise exception 'You must be signed in.'; end if;
@@ -181,6 +207,7 @@ begin
   if inv.status = 'cancelled' then raise exception 'Cancelled invoices cannot receive payments.'; end if;
   if inv.amount_paid + p_amount > inv.amount then raise exception 'Payment exceeds the outstanding balance.'; end if;
 
+  perform set_config('getdueera.payment_write','on',true);
   insert into public.invoice_payments(user_id,invoice_id,amount,method,reference,paid_at,notes)
   values (auth.uid(),p_invoice_id,p_amount,coalesce(p_method,'Other'),p_reference,p_paid_at, p_notes);
 
@@ -195,8 +222,12 @@ begin
 end;
 $$;
 
-grant select, insert, update, delete on public.clients, public.invoices, public.invoice_payments to authenticated;
+grant select, insert, update, delete on public.clients to authenticated;
+grant select, insert on public.invoices to authenticated;
+grant update(invoice_number,description,amount,currency,issue_date,due_date,client_id,notes,payment_reference) on public.invoices to authenticated;
+grant select on public.invoice_payments to authenticated;
 grant select on public.profiles to authenticated;
 grant update(display_name) on public.profiles to authenticated;
+revoke all on function public.record_invoice_payment(uuid,numeric,text,text,timestamptz,text) from public, anon;
 grant execute on function public.record_invoice_payment(uuid,numeric,text,text,timestamptz,text) to authenticated;
 grant execute on function public.getdueera_plan_limits(uuid) to authenticated;
