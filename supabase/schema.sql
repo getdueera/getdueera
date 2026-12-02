@@ -372,3 +372,38 @@ begin
   end if;
 end;
 $gde$;
+
+-- Automated reminder preferences and delivery log
+-- Per-account automated reminder preferences (opt-in) and idempotent delivery log.
+create table if not exists public.reminder_preferences (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  enabled boolean not null default false,
+  days_before_due integer not null default 3 check (days_before_due between 1 and 30),
+  repeat_every_days integer not null default 7 check (repeat_every_days between 1 and 30),
+  updated_at timestamptz not null default now()
+);
+alter table public.reminder_preferences enable row level security;
+drop policy if exists "reminder prefs owner all" on public.reminder_preferences;
+create policy "reminder prefs owner all" on public.reminder_preferences for all to authenticated
+using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
+grant select,insert,update on public.reminder_preferences to authenticated;
+
+create table if not exists public.reminder_delivery_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  invoice_id uuid not null references public.invoices(id) on delete cascade,
+  reminder_date date not null,
+  status text not null default 'pending' check (status in ('pending','sent','failed')),
+  provider_message_id text,
+  error_message text,
+  sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique(invoice_id,reminder_date)
+);
+create index if not exists reminder_delivery_owner_idx on public.reminder_delivery_log(user_id,created_at desc);
+alter table public.reminder_delivery_log enable row level security;
+drop policy if exists "reminder log owner read" on public.reminder_delivery_log;
+create policy "reminder log owner read" on public.reminder_delivery_log for select to authenticated using ((select auth.uid())=user_id);
+grant select on public.reminder_delivery_log to authenticated;
+
+create extension if not exists pg_net with schema extensions;
