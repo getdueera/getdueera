@@ -1,6 +1,6 @@
 # GetDueEra workspace setup (prepared, not deployed)
 
-The workspace is on the `feature/receivables-workspace` branch. The Netlify production site has not been deployed or changed by this branch.
+The workspace is on the `feature/receivables-workspace` branch. The branch includes Vercel-compatible security headers, but it has not been merged or deployed to the live Vercel project.
 
 ## 1. Install the database schema
 
@@ -16,18 +16,19 @@ This script creates the schema, owner-scoped RLS policies, an account profile tr
 
 In **Authentication → URL Configuration**:
 - Set the Site URL to the final production domain.
-- Add the production domain and the Netlify deploy-preview domain you use to the allowed redirect URLs.
+- Add `https://getdueera.vercel.app/**` and your final custom domain's auth callback URL to the allowed redirect URLs (keep localhost only if you use it for development).
 - Keep email confirmation enabled unless you intentionally choose otherwise.
 
 In **Authentication → Security and Protection**, enable leaked-password protection. Supabase currently reports this setting as disabled.
 
-## 3. Publish the workspace when Netlify credits return
+## 3. Publish the workspace on Vercel
 
-1. Review the branch and merge it into `main` only when ready.
-2. Deploy the updated site to Netlify.
-3. Sign in with an existing account; the SQL backfills its profile.
-4. Create a client, create an invoice, record a partial payment, and confirm the balance/status updates.
-5. Test RLS using a second account to confirm it cannot see the first account's data.
+1. Review and merge this branch into `main` only after the schema is installed and reviewed.
+2. In Vercel, confirm the project deploys the `main` branch from the repository root, with no build command and the root as the output directory for this plain static site.
+3. Confirm the Vercel deployment succeeds and that `vercel.json` security headers are applied.
+4. Sign in with an existing account; the SQL backfills its profile.
+5. Create a client, create an invoice, record a partial payment, and confirm the balance/status updates.
+6. Test RLS using a second account to confirm it cannot see the first account's data.
 
 ## Current functional boundaries
 
