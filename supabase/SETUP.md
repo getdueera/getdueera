@@ -1,39 +1,68 @@
-# GetDueEra workspace setup (prepared, not deployed)
+# GetDueEra workspace setup
 
-The workspace is on the `feature/receivables-workspace` branch. The branch includes Vercel-compatible security headers, but it has not been merged or deployed to the live Vercel project.
+This repository contains the static GetDueEra site and Supabase-backed workspace. The latest product changes are being prepared in a pull request; merge them to `main` only after reviewing and completing the setup below.
 
-## 1. Install the database schema
+## 1. Database schema
 
-1. Open the Supabase project `akiehcasvyexukxkyqgf`.
-2. Go to **SQL Editor** and create a new query.
-3. Paste the complete contents of `supabase/schema.sql` and run it.
-4. Verify the `profiles`, `clients`, `invoices`, and `invoice_payments` tables exist in the `public` schema.
-5. In **Project Settings → API / Data API**, confirm the tables are exposed to the Data API. The SQL grants access only to the authenticated role and enables RLS on every table.
+For a new project:
+1. Open Supabase project `akiehcasvyexukxkyqgf` → **SQL Editor**.
+2. Run the complete `supabase/schema.sql`.
+3. Confirm `profiles`, `clients`, `invoices`, `invoice_payments`, `activity_events`, and `recurring_invoice_templates` exist.
 
-This script creates the schema, owner-scoped RLS policies, an account profile trigger plus backfill, Free-plan limits, and an atomic payment-recording function. It does not create sample customer or invoice data.
+For the existing project where the original schema has already been run:
+1. Run `supabase/migrations/20261202_product_completion.sql` once in the SQL Editor.
+2. Verify `activity_events` and `recurring_invoice_templates` exist and RLS is enabled.
+3. Verify the scheduled job named `getdueera-recurring-invoices` exists in Supabase Cron.
 
-## 2. Auth configuration
+The migration adds an account-scoped activity timeline and recurring invoice schedules. Recurring invoices are generated daily at 02:15 UTC (07:45 India time); missed periods are caught up, and a schedule pauses if generation fails so you can review it. Do not run the migration repeatedly unless you understand its idempotent cron behavior.
+
+## 2. Email reminders (Resend)
+
+The dashboard includes a **Send email reminder** action. It uses the authenticated `supabase/functions/send-reminder` Edge Function and Resend; it does not expose provider secrets in the browser.
+
+Before sending real email:
+1. Create/verify a sender domain with Resend. Resend generally requires a verified domain; a personal Gmail address is not a verified sending domain.
+2. Set these Edge Function secrets in Supabase (never commit values):
+   - `RESEND_API_KEY`
+   - `RESEND_FROM_EMAIL` (for example, `GetDueEra <reminders@your-verified-domain>`)
+3. Deploy the function:
+   ```bash
+   supabase functions deploy send-reminder --project-ref akiehcasvyexukxkyqgf
+   supabase secrets set RESEND_API_KEY=YOUR_RESEND_KEY RESEND_FROM_EMAIL="GetDueEra <reminders@your-verified-domain>" --project-ref akiehcasvyexukxkyqgf
+   ```
+4. Test with a client email you control first.
+5. Deploy the scheduled function and enable daily delivery:
+   ```bash
+   supabase functions deploy send-scheduled-reminders --project-ref akiehcasvyexukxkyqgf
+   ```
+   Then review and run `supabase/enable-reminder-cron.sql` once. It stores the project URL and service-role JWT in Supabase Vault and schedules the daily job. Replace the placeholder only in the SQL Editor; never commit the real key. The dashboard's Account → Automatic email reminders toggle is opt-in per user.
+
+The configured sender's replies are directed to the official support address `getdueera.xkultek@gmail.com`. Do not use your Gmail support address as the Resend sender unless the provider verifies it.
+
+## 3. Auth configuration
 
 In **Authentication → URL Configuration**:
 - Set the Site URL to the final production domain.
-- Add `https://getdueera.vercel.app/**` and your final custom domain's auth callback URL to the allowed redirect URLs (keep localhost only if you use it for development).
-- Keep email confirmation enabled unless you intentionally choose otherwise.
+- Add `https://getdueera.vercel.app/**` and your final custom domain's auth callback URL to allowed redirect URLs.
+- Keep email confirmation enabled for production and configure reliable SMTP delivery in **Authentication → SMTP Settings**.
 
-In **Authentication → Security and Protection**, enable leaked-password protection. Supabase currently reports this setting as disabled.
+In **Authentication → Security and Protection**, enable leaked-password protection.
 
-## 3. Publish the workspace on Vercel
+## 4. Deploy to Vercel
 
-1. Review and merge this branch into `main` only after the schema is installed and reviewed.
-2. In Vercel, confirm the project deploys the `main` branch from the repository root, with no build command and the root as the output directory for this plain static site.
-3. Confirm the Vercel deployment succeeds and that `vercel.json` security headers are applied.
-4. Sign in with an existing account; the SQL backfills its profile.
-5. Create a client, create an invoice, record a partial payment, and confirm the balance/status updates.
-6. Test RLS using a second account to confirm it cannot see the first account's data.
+1. Review and merge the product-completion pull request into `main`.
+2. Confirm Vercel deploys the `main` branch from repository root, with no build command and root output.
+3. Confirm deployment succeeds and security headers are applied.
+4. Test signup, login, logout and password recovery.
+5. Create a client, invoice, partial payment and final payment.
+6. Check invoice PDF print/save, activity timeline, recurring template creation and scheduled invoice generation.
+7. Send a reminder to an email you control after the Resend function is deployed and configured.
+8. Test with a second account to verify RLS isolation.
 
 ## Current functional boundaries
 
-- Invoice records track invoices already sent elsewhere. GetDueEra does not generate GST-compliant tax invoices.
-- Payment entry records payments received from customers; it is not a payment gateway.
-- Reminder buttons open a prefilled email in the user's mail application. Email is not sent automatically.
-- Paid package checkout and entitlement activation remain disabled. Do not grant paid plans manually from browser code. A future Razorpay integration must verify payment server-side and update `profiles.plan` / `plan_expires_at` through a trusted server function or webhook.
+- Invoice PDF is a print-ready payment tracking document; it is not a GST-compliant tax invoice.
+- Recurring templates automatically generate invoice records through Supabase Cron after the migration is applied. Review generated invoices before sending them to customers.
+- Reminder email delivery requires a deployed Edge Function, Resend API key and verified sender domain.
+- Paid plan checkout and entitlement activation remain disabled. Do not grant paid plans from browser code. Razorpay requires server-side payment verification and webhook handling.
 - Dashboard totals are not currency-converted. Avoid mixing currencies when interpreting totals.
