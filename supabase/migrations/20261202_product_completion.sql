@@ -90,10 +90,17 @@ begin
     period_date:=t.next_issue_date;
     while period_date<=current_date loop
       invoice_no:=t.invoice_number_prefix||'-'||to_char(period_date,'YYYYMMDD');
-      insert into public.invoices(user_id,client_id,invoice_number,description,amount,amount_paid,currency,issue_date,due_date,status,notes)
-      values(t.user_id,t.client_id,invoice_no,t.description,t.amount,0,t.currency,period_date,period_date+t.due_days,'open','Automatically generated from recurring invoice schedule')
-      on conflict(user_id,invoice_number) do nothing;
-      if found then generated_count:=generated_count+1; end if;
+      begin
+        insert into public.invoices(user_id,client_id,invoice_number,description,amount,amount_paid,currency,issue_date,due_date,status,notes)
+        values(t.user_id,t.client_id,invoice_no,t.description,t.amount,0,t.currency,period_date,period_date+t.due_days,'open','Automatically generated from recurring invoice schedule')
+        on conflict(user_id,invoice_number) do nothing;
+        if found then generated_count:=generated_count+1; end if;
+      exception when others then
+        update public.recurring_invoice_templates set active=false,updated_at=now() where id=t.id;
+        insert into public.activity_events(user_id,event_type,details)
+        values(t.user_id,'invoice_updated',jsonb_build_object('message','A recurring schedule was paused because invoice generation failed. Review your plan limit and template, then resume it.','schedule_prefix',t.invoice_number_prefix,'error',sqlerrm));
+        exit;
+      end;
       if t.frequency='weekly' then
         period_date:=period_date+7;
       else
