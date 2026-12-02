@@ -12,7 +12,7 @@
 </head>
 <body>
 <header class="nav"><a class="brand" href="#home">GetDue<b>Era</b></a><nav class="links"><a href="#features">Features</a><a href="#pricing">Pricing</a><button class="btn outline" id="login">Log in</button><button class="btn primary" id="signup">Create account</button></nav></header>
-<div class="account" id="account"><span>Signed in as <b id="email"></b> · <span id="plan">Free plan</span></span><button class="btn outline" id="logout">Log out</button></div>
+<div class="account" id="account"><span>Signed in as <b id="email"></b> · <span id="plan">Free plan</span></span><a class="btn primary" href="/dashboard.html">Open workspace</a><button class="btn outline" id="logout">Log out</button></div>
 <main>
 <section class="hero" id="home"><div><span class="tag">Receivables, under control</span><h1>Get paid faster.<br><em>Without chasing.</em></h1><p>Know what's due, what's overdue, and who needs a follow-up. GetDueEra keeps your receivables organized so you can focus on your business.</p><div class="actions"><button class="btn primary" id="heroSignup">Start for free →</button><a class="btn outline" href="#pricing">Explore plans</a></div><div class="hint">Built for freelancers, consultants, agencies and small businesses · By XKULTEK</div></div>
 <div class="preview"><div class="prevhead"><span>Receivables overview</span><span class="demo">DEMO DATA</span></div><div class="metrics"><div class="metric"><small>Outstanding</small><strong>₹84,250</strong><span>12 open invoices</span></div><div class="metric"><small>Overdue</small><strong>₹31,800</strong><span>5 need attention</span></div></div><div class="follow"><h3>Invoices to follow up</h3><div class="inv"><div><b>INV-1048 · Northstar Studio</b><small>Due 8 days ago</small></div><span class="late">Overdue</span></div><div class="inv"><div><b>INV-1042 · Aster Consulting</b><small>Due 5 days ago</small></div><span class="late">Overdue</span></div><div class="inv"><div><b>INV-1039 · Brightline Media</b><small>Due today</small></div><span class="late">Due today</span></div></div></div>
@@ -165,5 +165,6 @@ async function initializeAuth() {
   }
 }
 await initializeAuth();
+if (new URLSearchParams(location.search).get('signin') === '1' && !document.getElementById('account').classList.contains('show')) openAuth('login');
 </script>
 </body></html>
