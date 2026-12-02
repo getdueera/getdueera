@@ -65,7 +65,7 @@ const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g
 const SUPABASE_URL='https://akiehcasvyexukxkyqgf.supabase.co', SUPABASE_KEY='sb_publishable_Ua4iUpXrKGnLcBWH5wPiBA_o8_fQbcT';
 const db=createClient(SUPABASE_URL,SUPABASE_KEY), state={user:null,profile:null,clients:[],invoices:[],payments:[],view:'overview'};
 const money=(n,c='INR')=>new Intl.NumberFormat('en-IN',{style:'currency',currency:c,maximumFractionDigits:2}).format(Number(n||0));
-const today=()=>new Date().toISOString().slice(0,10), datefmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}, datefmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—';
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),4000)}
 function status(inv){if(inv.status==='paid')return ['Paid','paid'];if(inv.status==='cancelled')return ['Cancelled','cancelled'];if(inv.due_date<today())return ['Overdue','overdue'];if(inv.due_date===today())return ['Due today','due'];if(inv.status==='partial')return ['Part paid','partial'];return ['Unpaid','']}
 function client(id){return state.clients.find(c=>c.id===id)}
