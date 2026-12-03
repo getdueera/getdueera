@@ -19,18 +19,12 @@
 .choose:disabled{opacity:.65;cursor:wait}
 @media(max-width:1050px){.plan .price{white-space:normal}}
 
-/* GetDueEra signature background: warm honeycomb with a flowing red-orange wave */
-html{background:#1a0803}
-body{position:relative;isolation:isolate;background:transparent!important}
-body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-color:#1a0803;background-image:radial-gradient(ellipse at 50% 30%,rgba(255,106,0,.34),transparent 58%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='98' viewBox='0 0 112 98'%3E%3Cg fill='none' stroke='%23ff6a00' stroke-opacity='.46' stroke-width='1.6'%3E%3Cpath d='M28 1 56 1 70 25 56 49 28 49 14 25Z M84 49 112 49 126 73 112 97 84 97 70 73Z M-28 49 0 49 14 73 0 97-28 97-42 73Z'/%3E%3C/g%3E%3C/svg%3E");background-size:cover,112px 98px;background-position:center,center center}
-body::after{content:"";position:fixed;left:-18%;top:24%;width:136%;height:56%;z-index:-1;pointer-events:none;opacity:.82;filter:blur(28px);background:linear-gradient(180deg,transparent 0%,rgba(190,20,0,.12) 16%,rgba(255,40,0,.58) 38%,rgba(255,100,0,.68) 52%,rgba(255,35,0,.42) 68%,transparent 100%);clip-path:polygon(0 35%,8% 24%,17% 46%,26% 62%,35% 55%,44% 32%,53% 24%,62% 48%,70% 66%,79% 49%,88% 22%,100% 8%,100% 62%,90% 72%,80% 91%,70% 98%,60% 78%,50% 62%,40% 78%,30% 92%,20% 78%,10% 57%,0 66%);transform:translateX(-3%) rotate(-3deg);animation:getdueera-wave 16s ease-in-out infinite alternate}
-@keyframes getdueera-wave{0%{transform:translateX(-4%) translateY(2%) rotate(-3deg);background-position:0 0}50%{transform:translateX(2%) translateY(-3%) rotate(1deg)}100%{transform:translateX(-1%) translateY(3%) rotate(-2deg)}}
-/* Keep content legible while allowing the signature pattern to show through */
-.nav,.top{background:rgba(255,255,255,.88)!important;backdrop-filter:blur(14px)}
-.hero,.section:not(.pricing){background:transparent!important}
-.pricing{background:rgba(255,243,230,.9)!important;backdrop-filter:blur(3px)}
-.footer{background:rgba(255,255,255,.88)!important;backdrop-filter:blur(8px)}
-@media(prefers-reduced-motion:reduce){body::after{animation:none;transform:none}}
+/* Clean white GetDueEra background with a subtle orange honeycomb */
+html{background:#fff!important}
+body{background-color:#fff!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='130' viewBox='0 0 150 130'%3E%3Cg fill='none' stroke='%23ff6a00' stroke-opacity='.17' stroke-width='1.4'%3E%3Cpath d='M37.5 1 75 1 93.75 32.5 75 65 37.5 65 18.75 32.5Z M112.5 65 150 65 168.75 97.5 150 130 112.5 130 93.75 97.5Z M-37.5 65 0 65 18.75 97.5 0 130-37.5 130-56.25 97.5Z M112.5 0 150 0 168.75 32.5 150 65 112.5 65 93.75 32.5Z M-37.5 0 0 0 18.75 32.5 0 65-37.5 65-56.25 32.5Z'/%3E%3C/g%3E%3C/svg%3E")!important;background-size:150px 130px!important;background-repeat:repeat!important}
+body::before,body::after{content:none!important;display:none!important}
+.nav,.top,.footer{background:rgba(255,255,255,.96)!important;backdrop-filter:blur(8px)}
+.pricing{background:rgba(255,255,255,.84)!important;backdrop-filter:blur(2px)}
 </style>
 </head>
 <body>
