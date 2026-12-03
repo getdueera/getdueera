@@ -11,8 +11,9 @@ For a new project:
 
 For the existing project where the original schema has already been run:
 1. Run `supabase/migrations/20261202_product_completion.sql` once in the SQL Editor.
-2. Verify `activity_events` and `recurring_invoice_templates` exist and RLS is enabled.
-3. Verify the scheduled job named `getdueera-recurring-invoices` exists in Supabase Cron.
+2. Run `supabase/migrations/20261203090000_grant_reminder_email_table_access.sql` once in the SQL Editor. It grants the reminder Edge Function its required server-side table permissions.
+3. Verify `activity_events` and `recurring_invoice_templates` exist and RLS is enabled.
+4. Verify the scheduled job named `getdueera-recurring-invoices` exists in Supabase Cron.
 
 The migration adds an account-scoped activity timeline and recurring invoice schedules. Recurring invoices are generated daily at 02:15 UTC (07:45 India time); missed periods are caught up, and a schedule pauses if generation fails so you can review it. Do not run the migration repeatedly unless you understand its idempotent cron behavior.
 
