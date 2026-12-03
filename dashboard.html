@@ -252,6 +252,10 @@ async function startPlanCheckout(plan){
   });
   checkout.on('payment.failed',response=>{setCheckoutBusy(false);toast(response?.error?.description||'Payment failed. No plan was activated.')});
   checkout.open();checkoutOpened=true;
+  // Recover the purchase buttons if the checkout overlay closes without ondismiss.
+  window.addEventListener('focus',()=>{
+   if(checkoutOpened&&checkoutBusy)setCheckoutBusy(false);
+  },{once:true});
  }catch(error){console.error('Checkout error',error);toast(await checkoutErrorMessage(error,'Could not start checkout. No payment was taken.'))}
  finally{if(!checkoutOpened)setCheckoutBusy(false)}
 }
