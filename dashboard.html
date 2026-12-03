@@ -20,6 +20,22 @@
 .planviewcard button:disabled{opacity:.65;cursor:wait}
 @media(max-width:1100px){.planviewcard .price{white-space:normal}}
 
+
+/* Wide desktop workspace: use the available viewport instead of a narrow centered canvas. */
+.top{padding-inline:clamp(20px,2.4vw,44px)}
+.layout{width:100%;max-width:1920px;padding:30px clamp(20px,2.4vw,44px) 64px;grid-template-columns:250px minmax(0,1fr);gap:30px}
+.workspace-footer{max-width:1920px;padding-inline:clamp(20px,2.4vw,44px)}
+.metric,.panel{padding:22px}
+.metrics{gap:18px}
+.contentgrid,.insightgrid{gap:20px}
+.welcome h1{font-size:32px}
+.viewtitle h1{font-size:30px}
+.metric strong{font-size:28px}
+th{padding:12px 10px}
+td{padding:15px 10px}
+@media(max-width:1250px){.layout{grid-template-columns:210px minmax(0,1fr);gap:22px}.metric,.panel{padding:18px}.welcome h1{font-size:29px}.viewtitle h1{font-size:27px}}
+@media(max-width:700px){.layout{width:100%;padding:20px 15px 45px}.metric,.panel{padding:14px}.welcome h1{font-size:24px}.viewtitle h1{font-size:23px}}
+
 </style>
 </head>
 <body>
