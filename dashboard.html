@@ -70,12 +70,12 @@
 </section>
 <section class="view" id="view-plans">
 <div class="viewtitle"><div><h1>Plans &amp; usage</h1><p class="muted" style="margin:5px 0 0">Compare packages without leaving your workspace.</p></div></div>
-<div class="planbox"><strong id="plansCurrent">Your current plan</strong><span>Paid checkout is not activated yet. These package prices are previews; selecting a paid plan will not charge you or change account limits.</span></div>
+<div class="planbox"><strong id="plansCurrent">Your current plan</strong><span>Buy a plan securely with Razorpay. Paid access activates after server-side payment verification and lasts 30 days.</span></div>
 <div class="planviewgrid">
 <article class="planviewcard"><h3>Free</h3><div class="price">₹0 <small>/ forever</small></div><p>For trying GetDueEra</p><button class="btn outline" type="button" data-plan-view="free">Current free tier</button><ul><li>5 active invoices</li><li>3 clients</li><li>Basic tracking</li><li>Manual follow-ups</li></ul></article>
-<article class="planviewcard"><h3>Starter</h3><div class="price">₹499 <small>/ 30 days</small></div><p>For freelancers and solo founders</p><button class="btn outline" type="button" data-plan-view="starter">Coming soon</button><ul><li>50 active invoices</li><li>25 clients</li><li>Automated reminders*</li><li>Payment tracking</li></ul></article>
-<article class="planviewcard popular"><h3>Pro</h3><div class="price">₹999 <small>/ 30 days</small></div><p>For agencies and growing businesses</p><button class="btn primary" type="button" data-plan-view="pro">Coming soon</button><ul><li>250 active invoices</li><li>100 clients</li><li>Advanced automation*</li><li>Reports and insights</li></ul></article>
-<article class="planviewcard"><h3>Business</h3><div class="price">₹1,999 <small>/ 30 days</small></div><p>For teams managing more collections</p><button class="btn outline" type="button" data-plan-view="business">Coming soon</button><ul><li>1,000 active invoices</li><li>500 clients</li><li>Team access (planned)</li><li>Advanced analytics</li></ul></article>
+<article class="planviewcard"><h3>Starter</h3><div class="price">₹499 <small>/ 30 days</small></div><p>For freelancers and solo founders</p><button class="btn outline" type="button" data-plan-view="starter">Buy Starter · ₹499</button><ul><li>50 active invoices</li><li>25 clients</li><li>Automated reminders*</li><li>Payment tracking</li></ul></article>
+<article class="planviewcard popular"><h3>Pro</h3><div class="price">₹999 <small>/ 30 days</small></div><p>For agencies and growing businesses</p><button class="btn primary" type="button" data-plan-view="pro">Buy Pro · ₹999</button><ul><li>250 active invoices</li><li>100 clients</li><li>Advanced automation*</li><li>Reports and insights</li></ul></article>
+<article class="planviewcard"><h3>Business</h3><div class="price">₹1,999 <small>/ 30 days</small></div><p>For teams managing more collections</p><button class="btn outline" type="button" data-plan-view="business">Buy Business · ₹1,999</button><ul><li>1,000 active invoices</li><li>500 clients</li><li>Team access (planned)</li><li>Advanced analytics</li></ul></article>
 </div><p class="footnote">*Automated email delivery requires a verified sending domain and configured email provider. Paid plans and paid access remain unavailable until secure checkout is launched.</p>
 </section>
 <section class="view" id="view-settings">
@@ -190,11 +190,40 @@ async function sendReminder(i){
  if(data?.error)return toast(data.error);
  toast('Reminder email sent');await loadData();
 }
+async function loadRazorpayCheckout() {
+ if(window.Razorpay)return;
+ await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://checkout.razorpay.com/v1/checkout.js';script.onload=resolve;script.onerror=()=>reject(new Error('Could not load Razorpay Checkout. Check your connection.'));document.head.appendChild(script)});
+}
+let checkoutBusy=false;
+async function startPlanCheckout(plan){
+ if(!state.user)return toast('Please sign in first.');
+ if(checkoutBusy)return;checkoutBusy=true;let checkoutOpened=false;
+ try{
+  const {data:order,error}=await db.functions.invoke('create-razorpay-order',{body:{plan}});
+  if(error||!order?.order_id||!order?.key_id)throw new Error(order?.error||error?.message||'Could not create payment order.');
+  await loadRazorpayCheckout();
+  const checkout=new window.Razorpay({
+   key:order.key_id,amount:order.amount,currency:order.currency,name:'GetDueEra',
+   description:order.plan_name+' · 30 days',order_id:order.order_id,
+   prefill:{email:state.user.email||''},notes:{plan:order.plan},theme:{color:'#FF6A00'},
+   modal:{ondismiss:()=>{checkoutBusy=false}},
+   handler:async response=>{
+    checkoutBusy=false;
+    const {data:verified,error:verifyError}=await db.functions.invoke('verify-razorpay-payment',{body:response});
+    if(verifyError||verified?.status!=='paid'){toast(verified?.error||'Payment confirmation is pending. Do not pay again if your bank shows a debit.');return}
+    toast(order.plan_name+' activated for 30 days');await loadData();
+   }
+  });
+  checkout.on('payment.failed',response=>toast(response?.error?.description||'Payment failed. No plan was activated.'));
+  checkout.open();
+ }catch(error){console.error('Checkout error',error);toast(error.message||'Could not start checkout. Contact support.')}
+ finally{checkoutBusy=false}
+}
 function render(){
   const name=state.profile.display_name||state.user.email.split('@')[0];$('welcome').textContent='Welcome back, '+name;$('userEmail').textContent=state.user.email;$('avatar').textContent=name.slice(0,1).toUpperCase();
-  const plan=state.profile.plan||'free';$('planLabel').textContent=plan[0].toUpperCase()+plan.slice(1)+' plan';$('profilePlan').textContent=$('planLabel').textContent;
-  $('profilePlanText').textContent=plan==='free'?'5 active invoices and 3 clients. Paid packages are not activated until payment verification is implemented.':'Your '+plan+' package is associated with this account.';
-  $('plansCurrent').textContent='Current plan: '+(plan[0].toUpperCase()+plan.slice(1));
+  let plan=state.profile.plan||'free';if(plan!=='free'&&state.profile.plan_expires_at&&new Date(state.profile.plan_expires_at).getTime()<=Date.now())plan='free';$('planLabel').textContent=plan[0].toUpperCase()+plan.slice(1)+' plan';$('profilePlan').textContent=$('planLabel').textContent;
+  $('profilePlanText').textContent=plan==='free'?'Free plan: 5 active invoices and 3 clients. Choose a paid package to upgrade for 30 days.':plan+' is active'+(state.profile.plan_expires_at?' until '+new Date(state.profile.plan_expires_at).toLocaleDateString('en-IN'):'')+'.';
+  $('plansCurrent').textContent='Current plan: '+(plan[0].toUpperCase()+plan.slice(1))+(state.profile.plan_expires_at&&plan!=='free'?' · expires '+new Date(state.profile.plan_expires_at).toLocaleDateString('en-IN'):'');
   $('profileEmail').value=state.user.email;$('displayName').value=state.profile.display_name||'';$('autoReminders').checked=!!state.reminderPrefs.enabled;$('reminderBefore').value=state.reminderPrefs.days_before_due||3;$('reminderRepeat').value=state.reminderPrefs.repeat_every_days||7;
   const opens=state.invoices.filter(active),late=opens.filter(i=>i.due_date<today()),week=opens.filter(i=>i.due_date>=today()&&i.due_date<=new Date(Date.now()+7*86400000).toISOString().slice(0,10));
   $('mOutstanding').textContent=money(opens.reduce((s,i)=>s+due(i),0));$('mOpen').textContent=opens.length+' open invoices';
@@ -229,7 +258,7 @@ $('exportPayments').onclick=()=>exportCsv('getdueera-payments.csv', [['Date','In
 $('newClient').onclick=()=>clientForm();$('newInvoice').onclick=$('newInvoiceTop').onclick=()=>state.clients.length?invoiceForm():toast('Add a client before creating an invoice.');$('recordPaymentTop').onclick=()=>paymentForm();$('newRecurring').onclick=()=>recurringForm();
 $('saveReminderPrefs').onclick=async()=>{const data={user_id:state.user.id,enabled:$('autoReminders').checked,days_before_due:Number($('reminderBefore').value),repeat_every_days:Number($('reminderRepeat').value)};if(data.days_before_due<1||data.days_before_due>30||data.repeat_every_days<1||data.repeat_every_days>30)return toast('Reminder intervals must be between 1 and 30 days.');const r=await db.from('reminder_preferences').upsert(data,{onConflict:'user_id'});if(r.error)return toast('Could not save reminders. Apply the product migration first.');state.reminderPrefs=data;toast('Reminder preferences saved')};
 $('saveProfile').onclick=async()=>{const r=await db.from('profiles').update({display_name:$('displayName').value.trim()||null}).eq('id',state.user.id);if(r.error)return toast(r.error.message);state.profile.display_name=$('displayName').value.trim();render();toast('Profile updated')};
-document.querySelectorAll('[data-plan-view]').forEach(b=>b.onclick=()=>toast(b.dataset.planView==='free'?'You are already using the Free plan.':'Paid plan checkout is not available yet. No payment was taken.'));
+document.querySelectorAll('[data-plan-view]').forEach(b=>b.onclick=()=>b.dataset.planView==='free'?toast('You are already using the Free plan.'):startPlanCheckout(b.dataset.planView));
 $('signout').onclick=async()=>{const r=await db.auth.signOut();if(r.error)return toast(r.error.message);location.href='/index.html'};
 async function init(){const {data,error}=await db.auth.getSession();if(error||!data.session){location.replace('/index.html?signin=1');return}state.user=data.session.user;try{await loadData()}catch(e){console.error(e);document.querySelector('.main').innerHTML='<div class="panel"><h2>Workspace setup needed</h2><p>The dashboard database has not been installed yet, or the account is missing access.</p><p>Run <code>supabase/schema.sql</code> in your Supabase SQL Editor, then sign out and back in.</p><p class="notice">'+esc(e.message||'Database not ready')+'</p><a class="btn outline" href="/index.html">Back to home</a></div>'}}
 await init();
