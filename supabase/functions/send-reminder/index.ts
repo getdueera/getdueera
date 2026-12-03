@@ -44,7 +44,10 @@ Deno.serve(async (req: Request) => {
   const { data: invoice, error: invoiceError } = await admin.from("invoices")
     .select("id,user_id,client_id,invoice_number,amount,amount_paid,currency,due_date,status")
     .eq("id", invoiceId).maybeSingle();
-  if (invoiceError) return reply(500, { error: "Could not load the invoice." });
+  if (invoiceError) {
+    console.error("Invoice query failed", { code: invoiceError.code, message: invoiceError.message, details: invoiceError.details, hint: invoiceError.hint });
+    return reply(500, { error: `Could not load invoice (${invoiceError.code || "database error"}). Please retry; support can use the matching Edge Function log.` });
+  }
   if (!invoice || invoice.user_id !== userData.user.id) return reply(404, { error: "Invoice not found in your account." });
   if (["paid", "cancelled"].includes(invoice.status)) return reply(400, { error: "This invoice is already paid or cancelled." });
 
