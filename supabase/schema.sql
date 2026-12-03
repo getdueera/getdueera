@@ -128,7 +128,7 @@ begin
     -- Serialize quota checks per account so simultaneous requests cannot exceed limits.
     perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
     select client_limit into lim from public.getdueera_plan_limits(new.user_id);
-    if (lim is null then raise exception 'Account profile is not ready. Please sign out and sign in again.'; end if;
+    if lim is null then raise exception 'Account profile is not ready. Please sign out and sign in again.'; end if;
     if (select count(*) from public.clients where user_id = new.user_id) >= lim then
       raise exception 'CLIENT_LIMIT_REACHED: Your plan allows % clients. Upgrade your package to add more.', lim;
     end if;
@@ -151,7 +151,7 @@ begin
     -- Serialize quota checks per account so simultaneous requests cannot exceed limits.
     perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
     select invoice_limit into lim from public.getdueera_plan_limits(new.user_id);
-    if (lim is null then raise exception 'Account profile is not ready. Please sign out and sign in again.'; end if;
+    if lim is null then raise exception 'Account profile is not ready. Please sign out and sign in again.'; end if;
     if (select count(*) from public.invoices where user_id = new.user_id and status not in ('paid','cancelled')) >= lim then
       raise exception 'INVOICE_LIMIT_REACHED: Your plan allows % active invoices. Upgrade your package to add more.', lim;
     end if;
