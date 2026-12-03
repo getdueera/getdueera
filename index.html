@@ -221,7 +221,6 @@ async function beginCheckout(plan) {
       notes: { plan: order.plan }, theme: { color: '#FF6A00' },
       modal: { ondismiss: () => setCheckoutBusy(false) },
       handler: async response => {
-        setCheckoutBusy(false);
         try {
           const { data: verified, error: verifyError } = await ui.client.functions.invoke('verify-razorpay-payment', { body: response });
           if (verifyError) throw new Error(await checkoutErrorMessage(verifyError, 'Payment verification is still pending.'));
@@ -233,6 +232,8 @@ async function beginCheckout(plan) {
           location.href = '/dashboard.html?payment=success';
         } catch (verifyError) {
           showMessage('Payment confirmation pending', await checkoutErrorMessage(verifyError, 'If your bank shows a debit, do not pay again. Contact support if your plan does not update.'));
+        } finally {
+          setCheckoutBusy(false);
         }
       }
     });
