@@ -140,14 +140,14 @@ function table(rows,empty){return rows.length?'<table><thead><tr><th>Invoice</th
 function paymentRow(p){const i=state.invoices.find(x=>x.id===p.invoice_id),c=i&&client(i.client_id);return '<tr><td>'+datefmt((p.paid_at||p.created_at||'').slice(0,10))+'</td><td><span class="primarytext">'+esc(i?.invoice_number||'Invoice')+'</span><br><span class="muted">'+esc(c?.name||'Client')+'</span></td><td>'+esc(p.method||'Other')+'</td><td>'+esc(p.reference||'—')+'</td><td><b>'+money(p.amount,i?.currency||'INR')+'</b></td></tr>'}
 function paymentTable(rows){return rows.length?'<table><thead><tr><th>Date</th><th>Invoice / client</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead><tbody>'+rows.map(paymentRow).join('')+'</tbody></table>':'<div class="empty"><strong>No payments recorded yet</strong>Record a payment when a client pays you.</div>'}
 async function loadData(){
-  const [pr,cl,iv,pa,rt,ac,rp]=await Promise.all([
+  const [pr,cl,iv,pa,rt,ac]=await Promise.all([
     db.from('profiles').select('display_name,plan,plan_expires_at').eq('id',state.user.id).maybeSingle(),
     db.from('clients').select('*').order('name'),
     db.from('invoices').select('*').order('due_date',{ascending:true}),
     db.from('invoice_payments').select('*').order('paid_at',{ascending:false}).limit(500),
     db.from('recurring_invoice_templates').select('*').order('next_issue_date'),
-    db.from('activity_events').select('*').order('created_at',{ascending:false}).limit(100),
-    db.from('reminder_preferences').select('enabled,days_before_due,repeat_every_days').eq('user_id',state.user.id).maybeSingle()
+    db.from('activity_events').select('*').order('created_at',{ascending:false}).limit(100)
+
   ]);
   for(const r of [pr,cl,iv,pa])if(r.error)throw r.error;
   state.recurring=rt.error?[]:(rt.data||[]);state.activity=ac.error?[]:(ac.data||[]); 
