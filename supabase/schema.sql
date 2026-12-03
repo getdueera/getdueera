@@ -415,3 +415,9 @@ create policy "reminder log owner read" on public.reminder_delivery_log for sele
 grant select on public.reminder_delivery_log to authenticated;
 
 create extension if not exists pg_net;
+
+-- Server-side send-reminder Edge Function permissions (service_role only).
+GRANT SELECT ON TABLE public.invoices TO service_role;
+GRANT SELECT ON TABLE public.clients TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.reminder_delivery_log TO service_role;
+GRANT INSERT ON TABLE public.activity_events TO service_role;
