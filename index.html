@@ -19,6 +19,10 @@
 .choose:disabled{opacity:.65;cursor:wait}
 @media(max-width:1050px){.plan .price{white-space:normal}}
 
+
+/* Gentle zoom interaction for cards throughout the landing and pricing pages. */
+.feature,.plan,.preview,.follow,.faq details{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;transform-origin:center;}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.feature:hover,.plan:hover,.preview:hover,.follow:hover,.faq details:hover{transform:translateY(-4px) scale(1.018);box-shadow:0 18px 45px #25354b18;border-color:#f2c38e;position:relative;z-index:1}}
 </style>
 </head>
 <body>
