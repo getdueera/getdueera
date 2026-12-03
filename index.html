@@ -169,11 +169,11 @@ async function beginCheckout(plan) {
   }
   if (ui.checkoutBusy) return;
   ui.checkoutBusy = true;
+  let checkoutOpened = false;
   try {
     const { data: order, error } = await ui.client.functions.invoke('create-razorpay-order', { body: { plan } });
     if (error || !order?.order_id || !order?.key_id) throw new Error(order?.error || error?.message || 'Could not create a checkout order.');
     await loadRazorpayCheckout();
-    let checkoutOpened = false;
     const checkout = new window.Razorpay({
       key: order.key_id, amount: order.amount, currency: order.currency, name: 'GetDueEra',
       description: order.plan_name + ' · 30 days', order_id: order.order_id,
