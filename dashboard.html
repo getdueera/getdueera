@@ -202,11 +202,14 @@ async function startPlanCheckout(plan){
   const {data:order,error}=await db.functions.invoke('create-razorpay-order',{body:{plan}});
   if(error||!order?.order_id||!order?.key_id)throw new Error(order?.error||error?.message||'Could not create payment order.');
   await loadRazorpayCheckout();
+  let checkoutOpened=false;
   const checkout=new window.Razorpay({
    key:order.key_id,amount:order.amount,currency:order.currency,name:'GetDueEra',
    description:order.plan_name+' · 30 days',order_id:order.order_id,
    prefill:{email:state.user.email||''},notes:{plan:order.plan},theme:{color:'#FF6A00'},
+   modal:{ondismiss:()=>{checkoutBusy=false}},
    handler:async response=>{
+    checkoutBusy=false;
     const {data:verified,error:verifyError}=await db.functions.invoke('verify-razorpay-payment',{body:response});
     if(verifyError||verified?.status!=='paid'){toast(verified?.error||'Payment confirmation is pending. Do not pay again if your bank shows a debit.');return}
     toast(order.plan_name+' activated for 30 days');await loadData();
