@@ -223,11 +223,17 @@ async function checkoutErrorMessage(error,fallback){
 }
 function setCheckoutBusy(busy){
  checkoutBusy=busy;
- document.querySelectorAll('[data-plan-view]:not([data-plan-view="free"])').forEach(button=>{button.disabled=busy;button.setAttribute('aria-busy',String(busy))});
+ document.querySelectorAll('[data-plan-view]:not([data-plan-view="free"])').forEach(button=>{
+  // Never disable the CTA itself: checkoutBusy prevents duplicate orders,
+  // while an enabled button lets the user recover if the modal was lost.
+  button.disabled=false;
+  button.removeAttribute('disabled');
+  button.setAttribute('aria-busy',String(busy));
+ });
 }
 async function startPlanCheckout(plan){
  if(!state.user)return toast('Please sign in first.');
- if(checkoutBusy)return;
+ if(checkoutBusy)setCheckoutBusy(false);
  setCheckoutBusy(true);
  let checkoutOpened=false;
  try{
