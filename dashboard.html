@@ -241,13 +241,13 @@ async function startPlanCheckout(plan){
    prefill:{email:state.user.email||''},notes:{plan:order.plan},theme:{color:'#FF6A00'},
    modal:{ondismiss:()=>setCheckoutBusy(false)},
    handler:async response=>{
-    setCheckoutBusy(false);
     try{
      const {data:verified,error:verifyError}=await db.functions.invoke('verify-razorpay-payment',{body:response});
      if(verifyError)throw new Error(await checkoutErrorMessage(verifyError,'Payment verification is pending.'));
      if(verified?.status!=='paid'){toast(verified?.error||'Payment confirmation is pending. If your bank shows a debit, do not pay again.');return}
      toast(order.plan_name+' activated for 30 days');await loadData();
     }catch(verifyError){toast('Payment may have succeeded but confirmation is pending. Do not pay again. '+await checkoutErrorMessage(verifyError,'Contact support if your plan does not update.'))}
+    finally{setCheckoutBusy(false)}
    }
   });
   checkout.on('payment.failed',response=>{setCheckoutBusy(false);toast(response?.error?.description||'Payment failed. No plan was activated.')});
