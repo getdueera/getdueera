@@ -18,9 +18,15 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const resendKey = Deno.env.get("RESEND_API_KEY");
-  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL");
+  // Supabase secrets are entered as raw values. Be tolerant of accidental surrounding quotes/newlines.
+  const rawFromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "";
+  const fromEmail = rawFromEmail.trim().replace(/^([\'"])(.*)\\1$/s, "$2").trim();
+  const validFromEmail = /^(?:[^<>\\s]+@[^<>\\s]+|[^<>]+ <[^<>\\s]+@[^<>\\s]+>)$/.test(fromEmail);
   if (!url || !anonKey || !serviceKey || !resendKey || !fromEmail) {
     return reply(503, { error: "Reminder email is not configured. Set the Supabase and Resend function secrets first." });
+  }
+  if (!validFromEmail) {
+    return reply(503, { error: "RESEND_FROM_EMAIL is malformed. Set it as reminders@your-verified-domain.com or GetDueEra <reminders@your-verified-domain.com> without surrounding quotes." });
   }
 
   const authHeader = req.headers.get("Authorization") || "";
