@@ -40,6 +40,42 @@ td{padding:15px 10px}
 /* Consistent card lift-and-zoom interaction across the workspace. */
 .metric,.panel,.clientcard,.planviewcard,.recurringcard,.briefitem,.priority,.planbox,.timelineitem{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;transform-origin:center;}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.metric:hover,.panel:hover,.clientcard:hover,.planviewcard:hover,.recurringcard:hover,.briefitem:hover,.priority:hover,.planbox:hover,.timelineitem:hover{transform:translateY(-3px) scale(1.018);box-shadow:0 16px 38px #20263214;border-color:#f2c38e;position:relative;z-index:1}}
+
+/* Global ambient background: warm glow, slow gradient drift and fine grain.
+   Intentionally scoped to the page canvas; dashboard cards retain their styles. */
+body{
+ background-color:#f7f8fa;
+ background-image:
+  radial-gradient(ellipse at 12% 8%,rgba(255,106,0,.085) 0%,rgba(255,106,0,0) 34%),
+  radial-gradient(ellipse at 88% 18%,rgba(255,145,48,.07) 0%,rgba(255,145,48,0) 32%),
+  radial-gradient(ellipse at 52% 95%,rgba(255,106,0,.045) 0%,rgba(255,106,0,0) 38%),
+  linear-gradient(135deg,#f8f9fb 0%,#f6f7f9 42%,#fbf8f5 72%,#f7f8fa 100%);
+ background-size:180% 180%,180% 180%,180% 180%,220% 220%;
+ background-position:0% 0%,100% 0%,50% 100%,0% 50%;
+ animation:dueeraAmbientDrift 28s ease-in-out infinite alternate;
+}
+body::before{
+ content:"";
+ position:fixed;
+ inset:0;
+ z-index:-1;
+ pointer-events:none;
+ opacity:.24;
+ background-image:
+  repeating-linear-gradient(0deg,rgba(32,38,50,.025) 0,rgba(32,38,50,.025) 1px,transparent 1px,transparent 3px),
+  repeating-linear-gradient(90deg,rgba(32,38,50,.018) 0,rgba(32,38,50,.018) 1px,transparent 1px,transparent 4px);
+}
+@keyframes dueeraAmbientDrift{
+ 0%{background-position:0% 0%,100% 0%,50% 100%,0% 50%}
+ 100%{background-position:35% 25%,65% 35%,60% 70%,100% 50%}
+}
+@media(prefers-reduced-motion:reduce){
+ body{animation:none;background-position:0 0}
+}
+@media(max-width:700px){
+ body{background-size:220% 220%,220% 220%,220% 220%,260% 260%;animation-duration:36s}
+}
+
 </style>
 </head>
 <body>
