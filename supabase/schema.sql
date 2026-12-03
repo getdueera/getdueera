@@ -27,6 +27,9 @@ create trigger on_auth_user_created_getdueera
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
+-- Trigger execution does not require API callers to execute this SECURITY DEFINER function.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
 -- Backfill profiles for accounts that existed before the workspace was installed.
 insert into public.profiles (id, display_name)
 select id, coalesce(raw_user_meta_data->>'name', split_part(email,'@',1))
