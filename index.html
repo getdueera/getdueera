@@ -192,7 +192,7 @@ function setCheckoutBusy(busy) {
   document.querySelectorAll('.choose[data-plan]:not([data-plan="free"])').forEach(button => {
     // Keep the purchase CTA clickable. The checkoutBusy guard prevents duplicate
     // orders while checkout is active; a disabled DOM button can remain stuck
-    after a browser/checkout focus transition and cannot be used to recover.
+    // after a browser/checkout focus transition and cannot be used to recover.
     button.disabled = false;
     button.removeAttribute('disabled');
     button.setAttribute('aria-busy', String(busy));
