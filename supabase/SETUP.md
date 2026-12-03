@@ -59,10 +59,10 @@ In **Authentication → Security and Protection**, enable leaked-password protec
 7. Send a reminder to an email you control after the Resend function is deployed and configured.
 8. Test with a second account to verify RLS isolation.
 
-## Current functional boundaries
+## Razorpay checkout\n\nFollow [Razorpay checkout setup](RAZORPAY_SETUP.md) to add the API Key ID, API Key Secret and webhook secret to Supabase Edge Function Secrets, register the signed webhook, and test the 30-day plan purchase. The payment database migration and three Edge Functions have been deployed to the connected Supabase project.\n\n## Current functional boundaries
 
 - Invoice PDF is a print-ready payment tracking document; it is not a GST-compliant tax invoice.
 - Recurring templates automatically generate invoice records through Supabase Cron after the migration is applied. Review generated invoices before sending them to customers.
 - Reminder email delivery requires a deployed Edge Function, Resend API key and verified sender domain.
-- Paid plan checkout and entitlement activation remain disabled. Do not grant paid plans from browser code. Razorpay requires server-side payment verification and webhook handling.
+- Paid plan access is activated only by the server-side Razorpay verification function or signed webhook. Never set a user's plan manually from frontend code.
 - Dashboard totals are not currency-converted. Avoid mixing currencies when interpreting totals.
