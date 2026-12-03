@@ -216,8 +216,12 @@ async function sendReminder(i){
  const c=client(i.client_id);if(!c?.email)return toast('Add an email address to this client first.');
  if(!confirm('Send a payment reminder to '+c.email+' for '+i.invoice_number+'?'))return;
  const {data,error}=await db.functions.invoke('send-reminder',{body:{invoice_id:i.id}});
- if(error)return toast('Email service is not ready: '+(error.message||'check the Edge Function and email provider setup'));
- if(data?.error)return toast(data.error);
+ if(error){
+  let detail=error.message||'Check the Edge Function and email provider setup.';
+  try{if(error.context&&typeof error.context.clone==='function'){const payload=await error.context.clone().json();if(payload?.error)detail=payload.error}}catch{}
+  return toast('Email reminder failed: '+detail);
+ }
+ if(data?.error)return toast('Email reminder failed: '+data.error);
  toast('Reminder email sent');await loadData();
 }
 async function loadRazorpayCheckout(){
