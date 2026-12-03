@@ -29,6 +29,8 @@ Deno.serve(async (req: Request) => {
     return reply(503, { error: "RESEND_FROM_EMAIL is malformed. Set it as reminders@your-verified-domain.com or GetDueEra <reminders@your-verified-domain.com> without surrounding quotes." });
   }
 
+  if (!validFromEmail) return reply(503, { error: "RESEND_FROM_EMAIL format is invalid. Set it without quotes, e.g. GetDueEra <reminders@your-verified-domain.com>." });
+
   const authHeader = req.headers.get("Authorization") || "";
   const token = authHeader.replace(/^Bearer\s+/i, "");
   if (!token) return reply(401, { error: "Sign in to send a reminder." });
