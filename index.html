@@ -243,6 +243,11 @@ async function beginCheckout(plan) {
     });
     checkout.open();
     checkoutOpened = true;
+    // Razorpay can close or lose its overlay without firing ondismiss in some browsers.
+    // Re-enable the plan buttons when the user returns to this tab/window.
+    window.addEventListener('focus', () => {
+      if (checkoutOpened && ui.checkoutBusy) setCheckoutBusy(false);
+    }, { once: true });
   } catch (error) {
     console.error('GetDueEra checkout error:', error);
     showMessage('Could not start checkout', await checkoutErrorMessage(error, 'Checkout could not be started. No payment was taken.'));
