@@ -197,12 +197,11 @@ async function loadRazorpayCheckout() {
 let checkoutBusy=false;
 async function startPlanCheckout(plan){
  if(!state.user)return toast('Please sign in first.');
- if(checkoutBusy)return;checkoutBusy=true;
+ if(checkoutBusy)return;checkoutBusy=true;let checkoutOpened=false;
  try{
   const {data:order,error}=await db.functions.invoke('create-razorpay-order',{body:{plan}});
   if(error||!order?.order_id||!order?.key_id)throw new Error(order?.error||error?.message||'Could not create payment order.');
   await loadRazorpayCheckout();
-  let checkoutOpened=false;
   const checkout=new window.Razorpay({
    key:order.key_id,amount:order.amount,currency:order.currency,name:'GetDueEra',
    description:order.plan_name+' · 30 days',order_id:order.order_id,
