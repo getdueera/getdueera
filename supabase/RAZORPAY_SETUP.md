@@ -1,6 +1,6 @@
 # Razorpay checkout setup (GetDueEra)
 
-Razorpay checkout has been integrated using Supabase Edge Functions. The frontend never receives the Razorpay Key Secret. Plan prices are fixed server-side and are charged as INR paise. Each purchase is a **one-time 30-day access period**, not an auto-renewing subscription.
+Razorpay checkout has been integrated using Supabase Edge Functions. The frontend never receives the Razorpay Key Secret. Plan prices and currencies are fixed server-side by the selected pricing region. INR orders use paise; USD and EUR orders use cents. Each purchase is a **one-time 30-day access period**, not an auto-renewing subscription.
 
 ## 1. Add the three keys to Supabase (not Vercel)
 
@@ -62,4 +62,4 @@ Razorpay processing fees and any applicable taxes are charged according to your 
 - `verify-razorpay-payment` — authenticated; verifies the checkout signature, checks the payment with Razorpay, captures an authorized payment if needed, and activates the plan.
 - `razorpay-webhook` — public webhook endpoint; accepts only valid signed events and processes activation idempotently.
 
-The database migration `20261203_razorpay_payments.sql` has been applied to the connected Supabase project. It creates the payment ledger, RLS policy, and a server-only atomic activation function. Authenticated users can read their own order records but cannot insert or alter payment or plan activation data.
+The database migration `20261203_razorpay_payments.sql` creates the payment ledger, RLS policy, and a server-only atomic activation function. Apply the new migration `20261204_regional_pricing.sql` to allow USD and EUR orders before enabling the regional checkout in production. Authenticated users can read their own order records but cannot insert or alter payment or plan activation data.
