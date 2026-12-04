@@ -35,7 +35,7 @@
 <section class="section" id="features"><div class="container center"><span class="tag">Less admin. Better cash flow.</span><h2>Everything after the invoice.</h2><p class="sub">GetDueEra helps you stay on top of the work after you send an invoice—without spreadsheets and follow-up guesswork.</p><div class="features">
 <article class="feature"><div class="ico">↗</div><h3>Invoice visibility</h3><p>See unpaid, partially paid, paid and overdue invoices in one clear place.</p></article><article class="feature"><div class="ico">◷</div><h3>Smart follow-up</h3><p>Plan timely reminders and keep payment promises from slipping.</p></article><article class="feature"><div class="ico">◎</div><h3>Collection priorities</h3><p>Focus on the oldest balances and invoices that need attention first.</p></article><article class="feature"><div class="ico">▤</div><h3>Client history</h3><p>Keep client details and payment behavior organized.</p></article><article class="feature"><div class="ico">✦</div><h3>Actionable insights</h3><p>Understand outstanding balances and collection progress.</p></article><article class="feature"><div class="ico">⌁</div><h3>Built to grow</h3><p>Start free and upgrade as your invoice volume grows.</p></article>
 </div></div></section>
-<section class="section pricing" id="pricing"><div class="container center"><span class="tag">Simple, transparent pricing</span><h2>A plan for every stage.</h2><p class="sub">Start free. Upgrade when your receivables grow. Secure one-time checkout. Paid plans unlock for 30 days after payment is verified.</p><div class="plans">
+<section class="section pricing" id="pricing"><div class="container center"><span class="tag">Simple, transparent pricing</span><h2>A plan for every stage.</h2><p class="sub">Start free. Upgrade when your receivables grow. Secure one-time checkout. Paid plans unlock for 30 days after payment is verified.</p><div class="region-pricing" style="display:flex;justify-content:center;align-items:center;gap:10px;margin:0 auto 24px;flex-wrap:wrap"><label for="pricingCurrency">Pricing region</label><select id="pricingCurrency" aria-label="Pricing region" style="padding:10px 14px;border:1px solid #ddd;border-radius:10px;background:var(--card,#fff);color:inherit"><option value="INR">India · INR ₹</option><option value="USD">United States · USD $</option><option value="EUR">Europe · EUR €</option></select><span style="font-size:12px;opacity:.7">Choose your billing currency</span></div><div class="plans">
 <article class="plan"><h3>Free</h3><p class="desc">For trying GetDueEra</p><div class="price">₹0 <small>/ forever</small></div><div class="soon">No payment required</div><button class="btn outline choose" data-plan="free">Get started</button><ul><li>5 active invoices</li><li>3 clients</li><li>Manual follow-ups</li><li>Basic invoice tracking</li></ul></article>
 <article class="plan"><h3>Starter</h3><p class="desc">For freelancers and solo founders</p><div class="price">₹499 <small>/ 30 days</small></div><div class="soon">Secure payment · 30 days</div><button class="btn outline choose" data-plan="starter">Buy Starter · ₹499</button><ul><li>50 active invoices</li><li>25 clients</li><li>Automated reminders</li><li>Payment status tracking</li></ul></article>
 <article class="plan pop"><span class="ribbon">POPULAR</span><h3>Pro</h3><p class="desc">For agencies and growing businesses</p><div class="price">₹999 <small>/ 30 days</small></div><div class="soon">Secure payment · 30 days</div><button class="btn primary choose" data-plan="pro">Buy Pro · ₹999</button><ul><li>250 active invoices</li><li>100 clients</li><li>Advanced automation</li><li>Reports and insights</li></ul></article>
@@ -203,6 +203,21 @@ function setCheckoutBusy(busy) {
     button.setAttribute('aria-busy', String(busy));
   });
 }
+const pricing = { INR:{starter:499,pro:999,business:1999}, USD:{starter:49,pro:99,business:199}, EUR:{starter:49,pro:99,business:199} };
+let pricingCurrency = 'INR';
+function formatPrice(plan) { return new Intl.NumberFormat(undefined,{style:'currency',currency:pricingCurrency,maximumFractionDigits:0}).format(pricing[pricingCurrency][plan]); }
+function updateRegionalPrices() {
+  pricingCurrency = $('pricingCurrency').value;
+  document.querySelectorAll('.plan').forEach(card => {
+    const button=card.querySelector('[data-plan]:not([data-plan="free"])');
+    if(!button)return;
+    const plan=button.dataset.plan, price=formatPrice(plan);
+    card.querySelector('.price').innerHTML=price+' <small>/ 30 days</small>';
+    button.textContent='Buy '+plan.charAt(0).toUpperCase()+plan.slice(1)+' · '+price;
+  });
+}
+$('pricingCurrency').addEventListener('change',updateRegionalPrices);
+updateRegionalPrices();
 async function beginCheckout(plan) {
   if (!ui.ready) return showMessage('Please wait', 'Account services are still initializing. Reload and try again.');
   const { data: sessionData, error: sessionError } = await ui.client.auth.getSession();
@@ -217,7 +232,7 @@ async function beginCheckout(plan) {
   setCheckoutBusy(true);
   let checkoutOpened = false;
   try {
-    const { data: order, error } = await ui.client.functions.invoke('create-razorpay-order', { body: { plan } });
+    const { data: order, error } = await ui.client.functions.invoke('create-razorpay-order', { body: { plan, currency: pricingCurrency } });
     if (error) throw new Error(await checkoutErrorMessage(error, 'Could not create a checkout order.'));
     if (!order?.order_id || !order?.key_id || !order?.amount) {
       throw new Error(order?.error || 'The payment server returned an incomplete order. No payment was taken.');
