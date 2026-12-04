@@ -44,7 +44,8 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) return json({ error: "Your session expired. Please sign in again." }, 401, origin);
     const body = await req.json().catch(() => ({}));
     const plan = String(body.plan || "").toLowerCase();
-    const currency = String(body.currency || "INR").toUpperCase();\n    const selected = plans[plan]?.[currency];
+    const currency = String(body.currency || "INR").toUpperCase();
+    const selected = plans[plan]?.[currency];
     if (!selected) return json({ error: "Choose a valid plan and billing currency (INR, USD or EUR)." }, 400, origin);
     const admin = createClient(url, adminKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const receipt = crypto.randomUUID().replaceAll("-", "").slice(0, 32);
