@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     }
     const { error: saveError } = await admin.from("razorpay_orders").insert({
       user_id: userData.user.id, plan_key: plan, amount_paise: selected.amount,
-      currency: "INR", razorpay_order_id: order.id, status: "created"
+      currency, razorpay_order_id: order.id, status: "created"
     });
     if (saveError) {
       console.error("Could not save Razorpay order", saveError.code || "database_error");
