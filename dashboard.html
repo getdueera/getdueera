@@ -153,7 +153,7 @@ body::before{
 <section class="view" id="view-plans">
 <div class="viewtitle"><div><h1>Plans &amp; usage</h1><p class="muted" style="margin:5px 0 0">Compare packages without leaving your workspace.</p></div></div>
 <div class="planbox"><strong id="plansCurrent">Your current plan</strong><span>Buy a plan securely with Razorpay. Paid access activates after server-side payment verification and lasts 30 days.</span></div>
-<div class="planviewgrid">
+<div class="region-pricing" style="display:flex;align-items:center;gap:10px;margin:16px 0;flex-wrap:wrap"><label for="pricingCurrency">Pricing region</label><select id="pricingCurrency" aria-label="Pricing region" style="padding:10px 14px;border:1px solid #ddd;border-radius:10px;background:var(--card,#fff);color:inherit"><option value="INR">India · INR ₹</option><option value="USD">United States · USD $</option><option value="EUR">Europe · EUR €</option></select><span style="font-size:12px;opacity:.7">Choose your billing currency</span></div><div class="planviewgrid">
 <article class="planviewcard"><h3>Free</h3><div class="price">₹0 <small>/ forever</small></div><p>For trying GetDueEra</p><button class="btn outline" type="button" data-plan-view="free">Current free tier</button><ul><li>5 active invoices</li><li>3 clients</li><li>Basic tracking</li><li>Manual follow-ups</li></ul></article>
 <article class="planviewcard"><h3>Starter</h3><div class="price">₹499 <small>/ 30 days</small></div><p>For freelancers and solo founders</p><button class="btn outline" type="button" data-plan-view="starter">Buy Starter · ₹499</button><ul><li>50 active invoices</li><li>25 clients</li><li>Automated reminders*</li><li>Payment tracking</li></ul></article>
 <article class="planviewcard popular"><h3>Pro</h3><div class="price">₹999 <small>/ 30 days</small></div><p>For agencies and growing businesses</p><button class="btn primary" type="button" data-plan-view="pro">Buy Pro · ₹999</button><ul><li>250 active invoices</li><li>100 clients</li><li>Advanced automation*</li><li>Reports and insights</li></ul></article>
@@ -299,13 +299,27 @@ function setCheckoutBusy(busy){
   button.setAttribute('aria-busy',String(busy));
  });
 }
+const regionalPlanPrices = { INR:{starter:499,pro:999,business:1999}, USD:{starter:49,pro:99,business:199}, EUR:{starter:49,pro:99,business:199} };
+let pricingCurrency = 'INR';
+function regionalPrice(plan) { return new Intl.NumberFormat(undefined,{style:'currency',currency:pricingCurrency,maximumFractionDigits:0}).format(regionalPlanPrices[pricingCurrency][plan]); }
+function refreshRegionalPrices() {
+ pricingCurrency=$('pricingCurrency').value;
+ document.querySelectorAll('.planviewcard').forEach(card=>{
+  const button=card.querySelector('[data-plan-view]:not([data-plan-view="free"])');if(!button)return;
+  const plan=button.dataset.planView,price=regionalPrice(plan);
+  card.querySelector('.price').innerHTML=price+' <small>/ 30 days</small>';
+  button.textContent='Buy '+plan.charAt(0).toUpperCase()+plan.slice(1)+' · '+price;
+ });
+}
+$('pricingCurrency').addEventListener('change',refreshRegionalPrices);
+refreshRegionalPrices();
 async function startPlanCheckout(plan){
  if(!state.user)return toast('Please sign in first.');
  if(checkoutBusy)setCheckoutBusy(false);
  setCheckoutBusy(true);
  let checkoutOpened=false;
  try{
-  const {data:order,error}=await db.functions.invoke('create-razorpay-order',{body:{plan}});
+  const {data:order,error}=await db.functions.invoke('create-razorpay-order',{body:{plan,currency:pricingCurrency}});
   if(error)throw new Error(await checkoutErrorMessage(error,'Could not create payment order.'));
   if(!order?.order_id||!order?.key_id||!order?.amount)throw new Error(order?.error||'The payment server returned an incomplete order. No payment was taken.');
   await loadRazorpayCheckout();
